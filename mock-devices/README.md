@@ -10,11 +10,20 @@ Python script that pretends to be several room devices. It follows [context/CONT
 
 ## Devices
 
-Listed in `devices.json` (room, device id, start values). `MOCK_ROOMS=a-1-01,a-2-14` in `.env` limits the script to some rooms, for example when a real board takes over a room.
+Listed in `devices.json` (room, device id, start values). `MOCK_ROOMS` in `.env` limits the script to some rooms. The real board takes room `a-2-14`, so `.env.example` lists every room except `a-2-14`. Two devices must never publish for the same room. Leave `MOCK_ROOMS` empty to simulate all rooms when the board is not running.
 
 ## Photos
 
-Put real 640x480 JPEG room photos into `photos/<roomId>/`. The first file by name is sent, unless a `photo` file name is set (see below). Keep each photo below about 45 KB, so the whole message stays below 64 KB.
+Put real 640x480 JPEG room photos into `photos/<roomId>/`. A room can have several, for example:
+
+```
+photos/a-2-14/clean.jpg     empty, tidy room, for the baseline
+photos/a-2-14/after.jpg     the same view with a forgotten laptop and cups
+```
+
+`run_check` sends the selected photo. With nothing selected it sends the first file by name. Select a photo over HTTP (see below), the choice stays until it is changed. `GET /rooms` lists the photos of every room. Keep each photo below about 45 KB, so the whole message stays below 64 KB. The folder is mounted into the container, new photos need no rebuild.
+
+Demo: select `clean.jpg`, press "set baseline" as staff, then select `after.jpg` before the booking ends.
 
 ## Change values at run time
 
@@ -23,10 +32,11 @@ Small HTTP endpoint on port 8090 (`MOCK_HTTP_PORT`).
 ```sh
 curl http://localhost:8090/rooms
 curl -X POST "http://localhost:8090/rooms/a-1-01?people=5"
-curl -X POST "http://localhost:8090/rooms/a-2-14?people=0&hum=0.6&photo=after.jpg"
+curl -X POST "http://localhost:8090/rooms/a-2-15?photo=clean.jpg"
+curl -X POST "http://localhost:8090/rooms/a-2-15?people=0&hum=0.6&photo=after.jpg"
 ```
 
-Fields: `people`, `noise` (base level, people add to it), `hum` (0-1), `brightness` (0-255), `photo` (file name in the room folder, empty for the first one). A change sends telemetry at once.
+Fields: `people`, `noise` (base level, people add to it), `hum` (0-1), `brightness` (0-255), `photo` (file name in the room folder, empty for the first one, an unknown name gives 400). A change sends telemetry at once.
 
 ## Run
 

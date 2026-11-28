@@ -72,6 +72,16 @@ The API contract lists rooms and floors, room state, bookings and notifications 
 - README, CONCEPT, MODELS, CONTRACT, API in their final state
 - Pitch
 
+## Vertical slices (from 28 Nov, 23:00)
+
+We build in slices. Each slice goes through API, domain and web app together.
+
+| Slice | Content | State |
+|---|---|---|
+| 1. Skeleton | docker compose with db, backend, web, mock-devices. Web app lists rooms with live state | Done |
+| 2. Bookings | All booking endpoints, `GET /api/rooms/:id/bookings`, `POST /api/bookings/:id/extend`. Web app: user switcher, booking form, my bookings with cancel, "I am leaving now" and "Extend +30 min" | In progress |
+| 3. Lifecycle loop | Background thread: scheduled to active, check-in, no-show release, left early, overstay, room check after 60 s empty with `run_check` resend, `extend_offer` 5 min before the end (notification plus `display`), notifications in the web app with the extend button | Next |
+
 ## Dependencies to watch
 
 | If this is late | It blocks | Fallback |

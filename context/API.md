@@ -129,23 +129,33 @@ Stored in their own table with `roomId`. The database refuses overlapping bookin
 
 | Endpoint | Body | Result |
 |---|---|---|
-| `GET /api/bookings?mine=true` | | My bookings, newest first |
+| `GET /api/bookings?mine=true` | | `{ "bookings": [ ... ] }`, my bookings, newest first |
 | `POST /api/bookings` | `{ "roomId": "a-2-14", "start": "...", "end": "..." }` | `201` with the booking. `409 slot_taken` if taken, `400 bad_slot` if not on the 30 min grid, longer than 240 min, already over, more than 14 days ahead, or the room is not bookable |
-| `DELETE /api/bookings/:id` | | Cancel before `start`. `409 already_started` if already active |
+| `DELETE /api/bookings/:id` | | Cancel before `start`. `200` with the booking in state `cancelled`. `409 already_started` if already active |
 | `POST /api/bookings/:id/end` | | "I am leaving now". Ends the booking with `outcome: on_time`. `409 not_active` if the booking is not active. The room check starts later, when the room has been empty for 60 s |
+| `POST /api/bookings/:id/extend` | | Moves `end` 30 min later. `200` with the booking. `409 slot_taken` if the next slot is taken, `409 not_active` if the booking is not active, `400 bad_slot` if the booking would get longer than 240 min |
+
+A booking counts as active between `start` and `end` as long as it is `scheduled` or `active`. So `end` and `extend` also work for a booking that has started but has not been switched to `active` yet.
+
+### Extending a booking
+
+- The user can extend an active booking by 30 min at any time before it ends, with `POST /api/bookings/:id/extend`. It can be repeated until the booking is 240 min long.
+- 5 min before the end of an active booking the backend offers the extension, if the next 30 min slot of the room is free and the device sees people (`people > 0`). It is offered at most once per booking:
+  - a notification `extend_offer` to the booker, with `bookingId`. The web app shows a button on it that calls `/extend`;
+  - a `display` command to the room device with the lines `Free after you` and `Extend +30 min?`.
 
 Ids of bookings and notifications are integers. `requestId` of a room check stays a string.
 
 | Error | When |
 |---|---|
-| `400 bad_slot` | See `POST /api/bookings` |
+| `400 bad_slot` | See `POST /api/bookings` and `/extend` |
 | `400 bad_range` | `from` and `to` of `GET /api/rooms/:id/bookings` are more than 14 days apart, or `to` is before `from` |
 | `401 no_user` | The endpoint needs `X-User-Id` |
 | `403 not_yours` | The booking belongs to another user |
 | `404 not_found` | No booking with this id |
 | `409 slot_taken` | The slot overlaps another booking of the same room |
 | `409 already_started` | `DELETE` of a booking that is already active |
-| `409 not_active` | `POST /api/bookings/:id/end` of a booking that is not active |
+| `409 not_active` | `POST /api/bookings/:id/end` or `/extend` of a booking that is not active |
 
 ## 6. Notifications
 
@@ -161,6 +171,7 @@ Ids of bookings and notifications are integers. `requestId` of a room check stay
 |---|---|---|
 | `item_left` | `user` (the booker) | Room check found an item |
 | `released` | `user` | The booking was released as a no-show |
+| `extend_offer` | `user` (the booker) | 5 min before the end, the next slot is free and people are in the room. Has `bookingId`, the web app shows an "Extend +30 min" button |
 | `projector_on` | `staff` | Projector still on after the booking |
 | `lights_on` | `staff` | Lights still on after the booking |
 | `mess` | `user` (the booker) | The room may not have been tidied. Information only, **no effect on the reliability score** |

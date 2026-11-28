@@ -1,9 +1,14 @@
 """Configuration for the room check vision module."""
 
+import os
 from pathlib import Path
 
-# Weights live in backend/weights/ (gitignored) and are downloaded on first load_models()
-WEIGHTS_DIR: Path = Path(__file__).resolve().parents[2] / "weights"
+# Weights live in backend/weights/ locally (/app/weights in Docker), gitignored,
+# and are downloaded on first load_models(). Override with VISION_WEIGHTS_DIR if needed.
+WEIGHTS_DIR: Path = Path(
+    os.environ.get("VISION_WEIGHTS_DIR")
+    or Path(__file__).resolve().parents[2] / "weights"
+)
 
 # Ultralytics checkpoints (for text prompts, YOLOE-26 requires the *-seg.pt checkpoint)
 YOLO26M_WEIGHTS = "yolo26m.pt"

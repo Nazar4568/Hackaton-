@@ -1,26 +1,40 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import rooms from '../../shared/rooms.json';
-import { getRoomStates, type RoomState } from './api';
+import { api, errorText, setCurrentUser, type Booking, type RoomState } from './api';
+import BookingForm from './BookingForm';
+import MyBookings from './MyBookings';
+import UserSwitch, { initialUserId } from './UserSwitch';
 
 const POLL_MS = 5000;
 
+const startUser = initialUserId();
+setCurrentUser(startUser);
+
 export default function App() {
+  const [userId, setUserId] = useState<string | null>(startUser);
   const [states, setStates] = useState<Record<string, RoomState>>({});
   const [error, setError] = useState<string | null>(null);
-  const [polledAt, setPolledAt] = useState<Date | null>(null);
+  const [polledAt, setPolledAt] = useState<Date>(new Date());
+  const [myBookings, setMyBookings] = useState<Booking[]>([]);
 
+  const changeUser = (id: string | null) => {
+    setCurrentUser(id);
+    setUserId(id);
+  };
+
+  // Room state is polled every 5 s (API.md section 1).
   useEffect(() => {
     let alive = true;
     const poll = async () => {
       try {
-        const list = await getRoomStates();
+        const list = await api.roomStates();
         if (!alive) return;
         setStates(Object.fromEntries(list.map((s) => [s.id, s])));
         setError(null);
-        setPolledAt(new Date());
       } catch (e) {
-        if (alive) setError(String(e));
+        if (alive) setError(errorText(e));
       }
+      if (alive) setPolledAt(new Date());
     };
     poll();
     const timer = setInterval(poll, POLL_MS);
@@ -30,12 +44,24 @@ export default function App() {
     };
   }, []);
 
+  // My bookings are loaded on user change and after every booking action.
+  const loadBookings = useCallback(() => {
+    if (!userId) {
+      setMyBookings([]);
+      return;
+    }
+    api.myBookings().then(setMyBookings, (e) => setError(errorText(e)));
+  }, [userId]);
+  useEffect(loadBookings, [loadBookings]);
+
   return (
     <main>
-      <h1>Smart Campus Room Assistant</h1>
-      <p>
-        {error ? `Error: ${error}` : polledAt ? `Updated ${polledAt.toLocaleTimeString()}` : 'Loading...'}
-      </p>
+      <header>
+        <h1>Smart Campus Room Assistant</h1>
+        <UserSwitch userId={userId} onChange={changeUser} />
+        <p>{error ? `Error: ${error}` : `Updated ${polledAt.toLocaleTimeString()}`}</p>
+      </header>
+
       {rooms.floors.map((floor) => (
         <section key={floor.id}>
           <h2>{floor.name}</h2>
@@ -80,6 +106,9 @@ export default function App() {
           </table>
         </section>
       ))}
+
+      <BookingForm key={userId ?? 'nobody'} canBook={userId !== null} onBooked={loadBookings} changes={myBookings} />
+      {userId && <MyBookings bookings={myBookings} now={polledAt} onChanged={loadBookings} />}
     </main>
   );
 }

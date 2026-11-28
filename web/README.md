@@ -18,4 +18,9 @@ In Docker: `docker compose up web` from the repo root. Then the app is on http:/
 
 ## Status
 
-Skeleton: one page with a table of rooms per floor (online, status, people or occupied, noise). No styles yet.
+One page without styles:
+
+- user switcher in the header (sends `X-User-Id`, remembered in the browser, `?user=u-anna` in the URL picks one);
+- table of rooms per floor (online, status, people or occupied, noise), polled every 5 s;
+- booking form: room, day, start slot, duration. Taken slots are shown and can not be picked;
+- my bookings with Cancel (before start), Extend +30 min and I am leaving now (while it runs). Loaded on user change and after every action.

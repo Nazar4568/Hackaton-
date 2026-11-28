@@ -153,19 +153,28 @@ class Device:
         self.client.publish(self.t_event, payload, qos=0)
         log.info("%s run_check %s -> %s (%d bytes)", self.device_id, request_id, msg["status"], len(payload))
 
-    def _load_photo(self, name: str | None) -> bytes | None:
+    def photos(self) -> list[Path]:
+        """JPEG files in photos/<roomId>/, sorted by name (for example after.jpg, clean.jpg)."""
         folder = self.settings["photos"] / self.room_id
-        files = sorted(p for p in folder.glob("*") if p.suffix.lower() in (".jpg", ".jpeg")) if folder.is_dir() else []
+        if not folder.is_dir():
+            return []
+        return sorted(p for p in folder.iterdir() if p.suffix.lower() in (".jpg", ".jpeg"))
+
+    def _load_photo(self, name: str | None) -> bytes | None:
+        files = self.photos()
         if name:
             files = [p for p in files if p.name == name]
         if not files:
-            log.warning("%s no photo in %s", self.device_id, folder)
+            log.warning("%s no photo %s for room %s", self.device_id, name or "", self.room_id)
             return None
         return files[0].read_bytes()
 
     # --- control --------------------------------------------------------
 
     def update(self, values: dict) -> None:
+        # Check the photo name first, so a bad request changes nothing.
+        if values.get("photo") and values["photo"] not in {p.name for p in self.photos()}:
+            raise ValueError(f"no photo {values['photo']} in photos/{self.room_id}/")
         with self.lock:
             if "people" in values:
                 self.people = max(0, int(values["people"]))
@@ -184,7 +193,8 @@ class Device:
         with self.lock:
             return {"deviceId": self.device_id, "roomId": self.room_id, "people": self.people,
                     "noise": self.noise_base, "hum": self.hum, "brightness": self.brightness,
-                    "photo": self.photo, "connected": self.client.is_connected()}
+                    "photo": self.photo, "photos": [p.name for p in self.photos()],
+                    "connected": self.client.is_connected()}
 
     def start(self) -> None:
         self.client.connect_async(self.settings["host"], self.settings["port"], keepalive=30)

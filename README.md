@@ -17,7 +17,7 @@ Team `$ ping india`, AAU AI Hackathon 2026, Infineon challenge.
 | `firmware/` | ESP-IDF firmware for ESP32-S3-EYE |
 | `tools/` | Test sketches for Velxio and a broker test |
 
-## Project status (temporary, 28 Nov 23:30)
+## Project status (temporary, 29 Nov 00:00)
 
 ### Done
 
@@ -30,11 +30,12 @@ Team `$ ping india`, AAU AI Hackathon 2026, Infineon challenge.
 - All services start with `docker compose up --build`: Postgres, backend, web app, mock-devices. Broker is flespi from `.env`. Checked end to end: backend connects to MQTT, 6 mock rooms show up online with their values, a changed people count shows up in the web app at the next 5 s poll, a stopped or killed mock turns its rooms offline at once.
 - mock-devices: 6 rooms in one process, per the contract (status with last will, telemetry every 10 s, `run_check` with a stored photo, `display` to the log). Values change at run time over HTTP on port 8090.
 - Web app skeleton: React, Vite, TypeScript. One page with the room list from `GET /api/rooms/state`, polled every 5 s.
+- Bookings (slice 2): create, my bookings, cancel, "I am leaving now", extend by 30 min, taken slots of a room. Overlaps are refused by the database and returned as `409 slot_taken`. Web app: user switcher, booking form, my bookings with Cancel, Extend +30 min and I am leaving now. Checked against the running stack with curl and in a browser.
 
 ### In progress
 
 - Firmware: MQTT (telemetry, status with last will, `run_check` photo, `display`) on top of the current build.
-- Backend: booking endpoints, lifecycle loop (check-in, no-show release, room check after 60 s empty, resend `run_check`).
+- Backend: lifecycle loop (slice 3): scheduled to active, check-in, no-show release, room check after 60 s empty, resend `run_check`, extension offer 5 min before the end. Until then a future booking stays `scheduled` after its start, but end and extend already work for it.
 - Frontend: floor map and room panel on top of the skeleton.
 
 ### Planned

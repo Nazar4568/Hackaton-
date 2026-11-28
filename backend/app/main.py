@@ -6,10 +6,11 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api import rooms, users
+from app.api import bookings, rooms, users
 from app.config import get_settings
 from app.db.init import init_db
 from app.domain import checks
+from app.domain.errors import ApiError
 from app.mqtt import client as mqtt_client
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -37,5 +38,11 @@ def http_error(request, exc: HTTPException) -> JSONResponse:
     return JSONResponse(status_code=exc.status_code, content={"error": detail})
 
 
+@app.exception_handler(ApiError)
+def api_error(request, exc: ApiError) -> JSONResponse:
+    return JSONResponse(status_code=exc.status, content={"error": {"code": exc.code, "message": exc.message}})
+
+
 app.include_router(users.router)
 app.include_router(rooms.router)
+app.include_router(bookings.router)

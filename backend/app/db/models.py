@@ -80,7 +80,7 @@ class Booking(Base):
     state: Mapped[str] = mapped_column(String(20), default="scheduled")
     check_in_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    # on_time | left_early | short_break | overstay | no_show
+    # on_time | left_early | overstay | no_show
     outcome: Mapped[str | None] = mapped_column(String(20))
 
 

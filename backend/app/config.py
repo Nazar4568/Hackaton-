@@ -33,6 +33,14 @@ class Settings(BaseSettings):
     # Extra time the device may need to answer run_check before we resend it.
     check_timeout_s: int = 30
 
+    # Bookings: slot grid, longest booking, how far ahead, longest calendar range.
+    slot_minutes: int = 30
+    booking_max_minutes: int = 240
+    booking_horizon_days: int = 14
+    calendar_max_days: int = 14
+    # One extension adds this many minutes to the end of an active booking.
+    extend_minutes: int = 30
+
 
 @lru_cache
 def get_settings() -> Settings:

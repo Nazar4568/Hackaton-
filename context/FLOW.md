@@ -17,7 +17,7 @@ The vision module is delivered, the open fixes are in VISION_REVIEW.md.
 
 | Who | Owns |
 |---|---|
-| Yaroslav-K | Backend core and integration, API contract, flespi tokens, repo and docs, frontend skeleton |
+| Yaroslav-K | Backend core and integration, API contract, broker (flespi now, own Mosquitto later), repo and docs, frontend skeleton |
 | Nikita | Firmware (ESP-IDF), mock-devices |
 | Nazar | Vision module in the backend (`backend/app/vision`), sound recognition |
 | Yaroslav-N (from the evening) | Chat assistant, occupancy forecast |
@@ -67,7 +67,8 @@ The API contract lists rooms and floors, room state, bookings and notifications 
 
 - Feature freeze, only fixes after it
 - Demo script and a recorded backup video of the demo, in case Velxio or flespi fail on stage
-- docker-compose with a local Mosquitto, backend, frontend and mock-devices, so the project starts with one command without a flespi account
+- Own broker: Mosquitto in Docker on a cloud VM with the same three roles and ACL as on flespi (Saturday night, Yaroslav-K). Then switch backend, mock-devices and firmware to it, flespi stays as fallback
+- docker-compose with a local Mosquitto, backend, frontend and mock-devices, so the project starts with one command without any cloud account
 - README, CONCEPT, MODELS, CONTRACT, API in their final state
 - Pitch
 

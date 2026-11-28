@@ -59,7 +59,7 @@ Team `$ ping india`, AAU AI Hackathon 2026, Infineon challenge.
 ## Run locally
 
 ```sh
-cp .env.example .env          # fill in MQTT_TOKEN
+cp .env.example .env          # fill in MQTT_USERNAME and MQTT_PASSWORD
 docker compose up -d db       # Postgres
 cd backend
 python -m venv .venv && . .venv/bin/activate

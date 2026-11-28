@@ -12,7 +12,8 @@ class Settings(BaseSettings):
 
     mqtt_host: str = "mqtt.flespi.io"
     mqtt_port: int = 1883
-    mqtt_token: str = ""
+    mqtt_username: str = ""
+    mqtt_password: str = ""
     mqtt_client_id: str = "backend"
     topic_prefix: str = "aau-hack-ping_india"
     mqtt_enabled: bool = True

@@ -32,7 +32,7 @@ def start() -> None:
     global _client
     s = get_settings()
     client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=s.mqtt_client_id)
-    client.username_pw_set(s.mqtt_token, "")
+    client.username_pw_set(s.mqtt_username, s.mqtt_password)
     client.on_connect = _on_connect
     client.on_message = _on_message
     client.on_disconnect = lambda c, u, f, rc, p: log.warning("MQTT disconnected: %s", rc)

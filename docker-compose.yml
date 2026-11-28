@@ -1,5 +1,6 @@
-# Local services for development. More services (backend, web, mock-devices, mosquitto,
-# firmware build) will be added here.
+# Whole project on one machine: docker compose up --build
+# Settings and broker logins come from the root .env (see .env.example).
+# The broker is external (flespi now, own Mosquitto later), chosen only through .env.
 services:
   db:
     image: postgres:16
@@ -11,6 +12,51 @@ services:
       - "5432:5432"
     volumes:
       - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U campus -d campus"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      args:
+        INSTALL_VISION: "false"
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://campus:campus@db:5432/campus
+      VISION_ENABLED: "false"
+      PYTHONUNBUFFERED: "1"
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+      args:
+        # The browser calls the backend directly, so this is the URL as seen from the browser.
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:8000}
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+
+  mock-devices:
+    build:
+      context: .
+      dockerfile: mock-devices/Dockerfile
+    env_file: .env
+    ports:
+      - "8090:8090"
+    volumes:
+      - ./mock-devices/photos:/app/photos:ro
+    stop_grace_period: 5s
 
 volumes:
   db-data:

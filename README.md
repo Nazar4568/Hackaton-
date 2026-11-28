@@ -17,7 +17,7 @@ Team `$ ping india`, AAU AI Hackathon 2026, Infineon challenge.
 | `firmware/` | ESP-IDF firmware for ESP32-S3-EYE |
 | `tools/` | Test sketches for Velxio and a broker test |
 
-## Project status (temporary, 28 Nov 20:00)
+## Project status (temporary, 28 Nov 23:30)
 
 ### Done
 
@@ -26,20 +26,22 @@ Team `$ ping india`, AAU AI Hackathon 2026, Infineon challenge.
 - People detection on the device: ESP-DL `pedestrian_detect` runs in Velxio and matches the CPU reference bit for bit.
 - Firmware build (`firmware/release/firmware.bin`): 640x480 capture every 15 s, people count on the device, noise and hum on the second core, LCD preview, `[RESULT]` line on Serial. No network yet.
 - Backend skeleton: tables and seed, overlapping bookings refused by the database, MQTT ingest, `GET /api/rooms/state`, `GET /api/rooms/:id`, baseline endpoint, vision worker thread with a queue, tests.
-- Vision module delivered (YOLO26 m and l plus YOLOE-26). On CPU about 2.4 s per room check.
+- Vision module delivered (YOLO26 m and l plus YOLOE-26). On CPU about 2.4 s per room check. Merged into the backend, fixes from VISION_REVIEW.md done.
+- All services start with `docker compose up --build`: Postgres, backend, web app, mock-devices. Broker is flespi from `.env`. Checked end to end: backend connects to MQTT, 6 mock rooms show up online with their values, a changed people count shows up in the web app at the next 5 s poll, a stopped or killed mock turns its rooms offline at once.
+- mock-devices: 6 rooms in one process, per the contract (status with last will, telemetry every 10 s, `run_check` with a stored photo, `display` to the log). Values change at run time over HTTP on port 8090.
+- Web app skeleton: React, Vite, TypeScript. One page with the room list from `GET /api/rooms/state`, polled every 5 s.
 
 ### In progress
 
 - Firmware: MQTT (telemetry, status with last will, `run_check` photo, `display`) on top of the current build.
-- Vision: fixes from [context/VISION_REVIEW.md](context/VISION_REVIEW.md) and integration into the backend.
 - Backend: booking endpoints, lifecycle loop (check-in, no-show release, room check after 60 s empty, resend `run_check`).
-- Frontend skeleton: floor map and room panel.
+- Frontend: floor map and room panel on top of the skeleton.
 
 ### Planned
 
-- mock-devices for 3-4 extra rooms.
+- Room photos for mock-devices (`mock-devices/photos/<roomId>/`). Without them `run_check` answers `error`.
 - Notification endpoints, reliability score, forecast, chat assistant.
-- One-command start with docker compose, Docker build for the firmware.
+- Docker build for the firmware. Own Mosquitto in docker compose.
 - Demo script, backup video of the demo, pitch.
 
 ### Open questions
@@ -58,8 +60,22 @@ Team `$ ping india`, AAU AI Hackathon 2026, Infineon challenge.
 
 ## Run locally
 
+Everything in Docker:
+
 ```sh
-cp .env.example .env          # fill in MQTT_USERNAME and MQTT_PASSWORD
+cp .env.example .env          # fill in MQTT_USERNAME and MOCK_MQTT_USERNAME (flespi tokens, passwords empty)
+docker compose up --build
+```
+
+| Service | URL |
+|---|---|
+| Web app | http://localhost:5173 |
+| Backend API | http://localhost:8000/docs |
+| mock-devices control | http://localhost:8090/rooms |
+
+Backend outside Docker, for development:
+
+```sh
 docker compose up -d db       # Postgres
 cd backend
 python -m venv .venv && . .venv/bin/activate

@@ -1,3 +1,21 @@
 # Web app
 
-React web app. Floor plans are in `public/floors/<floor>.svg`, every room shape has `id` equal to its `roomId` from `shared/rooms.json`. The app polls `GET /api/rooms/state` and `GET /api/notifications` every 5 s. API: [docs/API.md](../docs/API.md).
+React, Vite, TypeScript. API: [context/API.md](../context/API.md).
+
+- Rooms and floors come from `shared/rooms.json`, imported into the bundle.
+- Floor plans go into `public/floors/<floor>.svg`. Every room shape has `id` equal to its `roomId`.
+- The app polls `GET /api/rooms/state` (and later `GET /api/notifications`) every 5 s.
+- The backend URL is `VITE_API_URL` (default `http://localhost:8000`). It is read at build time.
+
+## Run
+
+```sh
+npm install
+npm run dev            # http://localhost:5173
+```
+
+In Docker: `docker compose up web` from the repo root. Then the app is on http://localhost:5173.
+
+## Status
+
+Skeleton: one page with a table of rooms per floor (online, status, people or occupied, noise). No styles yet.

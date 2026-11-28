@@ -8,7 +8,8 @@ Team `$ ping india`, AAU AI Hackathon 2026, Infineon challenge.
 
 | Folder | What |
 |---|---|
-| `docs/` | Concept, development flow, contracts and model notes. Start with [CONCEPT.md](docs/CONCEPT.md) |
+| `context/` | **Temporary.** Latest working versions of all project documents, shared by the team and our coding agents. Start here, see [context/README.md](context/README.md) |
+| `docs/` | Stable documents. Updated from `context/` at feature freeze |
 | `shared/` | `rooms.json`, the single list of floors and rooms, used by the web app and the backend |
 | `backend/` | Python, FastAPI. Bookings, room state, notifications, room check models (`app/vision`), chat assistant |
 | `web/` | React web app with floor maps |
@@ -16,13 +17,44 @@ Team `$ ping india`, AAU AI Hackathon 2026, Infineon challenge.
 | `firmware/` | ESP-IDF firmware for ESP32-S3-EYE |
 | `tools/` | Test sketches for Velxio and a broker test |
 
+## Project status (temporary, 28 Nov 20:00)
+
+### Done
+
+- Concept, development flow, device contract (MQTT), REST API, room check spec. Latest versions in `context/`.
+- Broker: flespi with three ACL tokens. Tested from Velxio: login, access rules, photos up to 64 KB, a real 640x480 frame arrives complete.
+- People detection on the device: ESP-DL `pedestrian_detect` runs in Velxio and matches the CPU reference bit for bit.
+- Firmware build (`firmware/release/firmware.bin`): 640x480 capture every 15 s, people count on the device, noise and hum on the second core, LCD preview, `[RESULT]` line on Serial. No network yet.
+- Backend skeleton: tables and seed, overlapping bookings refused by the database, MQTT ingest, `GET /api/rooms/state`, `GET /api/rooms/:id`, baseline endpoint, vision worker thread with a queue, tests.
+- Vision module delivered (YOLO26 m and l plus YOLOE-26). On CPU about 2.4 s per room check.
+
+### In progress
+
+- Firmware: MQTT (telemetry, status with last will, `run_check` photo, `display`) on top of the current build.
+- Vision: fixes from [context/VISION_REVIEW.md](context/VISION_REVIEW.md) and integration into the backend.
+- Backend: booking endpoints, lifecycle loop (check-in, no-show release, room check after 60 s empty, resend `run_check`).
+- Frontend skeleton: floor map and room panel.
+
+### Planned
+
+- mock-devices for 3-4 extra rooms.
+- Notification endpoints, reliability score, forecast, chat assistant.
+- One-command start with docker compose, Docker build for the firmware.
+- Demo script, backup video of the demo, pitch.
+
+### Open questions
+
+- The firmware counts people only in the 224x224 center of the 640x480 frame, so people at the edges are missed. Decide between the center crop and scaling the whole frame down.
+- Telemetry interval: the contract says 10 s, the firmware runs every 15 s. Align one of them.
+- Untidy threshold: one cup currently makes a room "untidy" (see VISION_REVIEW.md).
+
 ## Contracts
 
 | Between | Document |
 |---|---|
-| Devices and backend (MQTT) | [docs/CONTRACT.md](docs/CONTRACT.md) |
-| Backend and web app (REST) | [docs/API.md](docs/API.md) |
-| Room check | [docs/MESS_CHECK.md](docs/MESS_CHECK.md) |
+| Devices and backend (MQTT) | [context/CONTRACT.md](context/CONTRACT.md) |
+| Backend and web app (REST) | [context/API.md](context/API.md) |
+| Room check | [context/MESS_CHECK.md](context/MESS_CHECK.md) |
 
 ## Run locally
 

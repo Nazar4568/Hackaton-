@@ -1,0 +1,199 @@
+# Backend ↔ Frontend API (v1)
+
+REST API between the backend and its two clients, the web app and the chat assistant.
+The device side is in [CONTRACT.md](CONTRACT.md). Do not change this file without telling the team in the chat.
+
+## 1. Basics
+
+| Item | Value |
+|---|---|
+| Base path | `/api` |
+| Format | JSON, UTF-8 |
+| Time | ISO 8601 in UTC, for example `2026-11-28T15:30:00Z` |
+| Booking slots | 30 minutes. `start` and `end` must be on :00 or :30 |
+| Who is calling | Header `X-User-Id: u-anna`. No login, this only picks the demo user. Missing header means read-only |
+| Live updates | The web app polls `GET /api/rooms/state` and `GET /api/notifications` every 5 s |
+| Errors | HTTP status plus `{ "error": { "code": "slot_taken", "message": "..." } }` |
+
+## 2. Static data in the repo
+
+Rooms and floor plans do not change, so they are not fetched from the backend.
+
+- `shared/rooms.json` is the only list of rooms. The web app imports it into the bundle. The backend seeds its database from it on start.
+- `web/public/floors/<floor>.svg` are the floor plans. Every room shape has `id` equal to the `roomId`.
+
+`rooms.json`
+
+```json
+{
+  "floors": [
+    { "id": "a-2", "name": "Building A, floor 2", "order": 2, "svg": "a-2.svg" }
+  ],
+  "rooms": [
+    { "id": "a-2-14", "name": "A 2.14", "floorId": "a-2", "type": "bookable", "capacity": 8 },
+    { "id": "a-2-01", "name": "A 2.01 Library", "floorId": "a-2", "type": "open", "capacity": 40 }
+  ]
+}
+```
+
+`roomId` is the same id as in the MQTT topics.
+
+## 3. Room types and their state
+
+Both types share `id`, `name`, `floorId`, `type`, `capacity`. The live state is different.
+
+**Open room** (`type: "open"`). No status, the exact count is shown.
+
+```json
+{ "id": "a-2-01", "type": "open", "online": true, "people": 12, "busy": 1, "noise": 47.5, "updatedAt": "2026-11-28T15:30:10Z" }
+```
+
+**Bookable room** (`type: "bookable"`). Only whether someone is there, never how many. Has a status.
+
+```json
+{ "id": "a-2-14", "type": "bookable", "online": true, "occupied": false, "status": "booked", "noise": 38.0, "updatedAt": "2026-11-28T15:30:10Z" }
+```
+
+| Field | Meaning |
+|---|---|
+| `online` | Device sent `status: online` and telemetry in the last 30 s |
+| `people` | Exact count from the device (open rooms only) |
+| `busy` | 0 empty, 1 a few, 2 about half, 3 full (open rooms only) |
+| `occupied` | `people > 0` on the device (bookable rooms only) |
+| `noise` | Relative noise level from the device, good for comparing rooms |
+
+**Status of a bookable room.** The backend computes it, it is not stored.
+
+| `status` | When |
+|---|---|
+| `free` | No active booking |
+| `booked` | A booking is active, nobody has come yet |
+| `in_use` | A booking is active and the room is occupied |
+| `checking` | A booking just ended, the room check is running |
+| `offline` | The device is offline |
+
+## 4. Rooms
+
+### `GET /api/rooms/state`
+
+State of all rooms, for colouring the map. Polled every 5 s.
+
+```json
+{ "rooms": [ { "id": "a-2-01", "type": "open", "...": "..." }, { "id": "a-2-14", "type": "bookable", "...": "..." } ] }
+```
+
+### `GET /api/rooms/:id`
+
+Everything the side panel needs after a click on a room.
+
+```json
+{
+  "room": { "id": "a-2-14", "name": "A 2.14", "floorId": "a-2", "type": "bookable", "capacity": 8 },
+  "state": { "online": true, "occupied": false, "status": "free", "noise": 38.0, "updatedAt": "2026-11-28T15:30:10Z" },
+  "today": [ { "start": "2026-11-28T16:00:00Z", "end": "2026-11-28T17:00:00Z", "mine": true, "bookingId": "b-42" } ],
+  "forecast": [ { "hour": "2026-11-28T17:00:00Z", "busy": 2 } ]
+}
+```
+
+`today` is only for bookable rooms. Other people's bookings come without `bookingId`. `forecast` is optional (extended feature) and may be empty.
+
+### `GET /api/rooms/:id/bookings?from=...&to=...`
+
+Taken slots of a bookable room for the calendar. At most 14 days.
+
+```json
+{ "slots": [ { "start": "2026-11-29T09:00:00Z", "end": "2026-11-29T10:30:00Z", "mine": false } ] }
+```
+
+## 5. Bookings
+
+Stored in their own table with `roomId`. The database refuses overlapping bookings of the same room.
+
+```json
+{
+  "id": "b-42", "roomId": "a-2-14", "userId": "u-anna",
+  "start": "2026-11-28T16:00:00Z", "end": "2026-11-28T17:00:00Z",
+  "state": "active", "checkInAt": "2026-11-28T16:04:00Z", "endedAt": null, "outcome": null
+}
+```
+
+| `state` | Meaning |
+|---|---|
+| `scheduled` | Not started yet |
+| `active` | Between `start` and `end` |
+| `completed` | Ended normally or early |
+| `no_show` | Nobody came within 15 min of `start`, the room was released |
+| `cancelled` | Cancelled by the user before `start` |
+
+`outcome` is set when the booking ends: `on_time`, `left_early`, `short_break`, `overstay`, `no_show`.
+
+| Endpoint | Body | Result |
+|---|---|---|
+| `GET /api/bookings?mine=true` | | My bookings, newest first |
+| `POST /api/bookings` | `{ "roomId": "a-2-14", "start": "...", "end": "..." }` | `201` with the booking. `409 slot_taken` if taken, `400 bad_slot` if not on the 30 min grid or the room is not bookable |
+| `DELETE /api/bookings/:id` | | Cancel before `start`. `409` if already active |
+| `POST /api/bookings/:id/end` | | "I am leaving now". Ends the booking and starts the room check |
+
+## 6. Notifications
+
+```json
+{
+  "id": "n-7", "audience": "user", "type": "item_left", "roomId": "a-2-14", "bookingId": "b-42",
+  "text": "Looks like a backpack was left in A 2.14", "imageUrl": "/api/notifications/n-7/image",
+  "createdAt": "2026-11-28T17:01:30Z", "read": false
+}
+```
+
+| `type` | `audience` | When |
+|---|---|---|
+| `item_left` | `user` (the booker) | Room check found an item |
+| `released` | `user` | The booking was released as a no-show |
+| `projector_on` | `staff` | Projector still on after the booking |
+| `lights_on` | `staff` | Lights still on after the booking |
+| `mess` | `user` (the booker) | The room may not have been tidied. Information only, **no effect on the reliability score** |
+| `mess` | `staff` | The room may need cleaning. Comes with `messScore`, the list of found mess objects and `imageUrl` (the after photo with boxes drawn) |
+| `baseline_failed` | `staff` | People were in the room when staff tried to set the clean baseline, nothing was changed |
+| `baseline_missing` | `staff` | A room check was skipped because the room has no clean baseline yet |
+
+| Endpoint | Result |
+|---|---|
+| `GET /api/notifications` | For a student, their own. For staff, the staff ones. Polled every 5 s |
+| `POST /api/notifications/:id/read` | Marks as read |
+| `GET /api/notifications/:id/image` | For `item_left`, a JPEG crop of the found item only, never the whole room. For staff `mess`, the after photo with boxes drawn. The booker's `mess` has no image |
+
+## 7. Clean baseline for the mess check
+
+Staff marks the room as clean. The backend sends `run_check` and keeps the photo as the baseline for this room (see MESS_CHECK.md).
+
+| Endpoint | Result |
+|---|---|
+| `POST /api/rooms/:id/baseline` | Only for staff. `202` while the photo is taken, then `GET /api/rooms/:id` shows `baselineAt`. `409 occupied` if the device sees people |
+
+## 7a. Reliability score
+
+Soft and private, only the user sees their own score.
+
+| Endpoint | Result |
+|---|---|
+| `GET /api/me/reliability` | `{ "score": 86, "history": [ { "bookingId": "b-40", "outcome": "no_show", "delta": -10, "appeal": null } ] }` |
+| `POST /api/me/reliability/appeals` | Body `{ "bookingId": "b-40", "reason": "I was ill" }`. Returns `201` |
+
+## 8. Demo users
+
+`GET /api/users` returns the demo users for the switcher in the UI.
+
+```json
+{ "users": [ { "id": "u-anna", "name": "Anna", "role": "student" }, { "id": "u-staff", "name": "Facility staff", "role": "staff" } ] }
+```
+
+## 9. Chat assistant
+
+`POST /api/assistant/chat` with `{ "messages": [ { "role": "user", "content": "Is there a quiet room free now?" } ] }`.
+Returns `{ "reply": "...", "rooms": ["a-2-14"] }`. `rooms` lets the web app highlight rooms on the map.
+The LLM key stays on the backend. The assistant uses the endpoints above as its tools, with the `X-User-Id` of the caller.
+
+## 10. Changing the API
+
+1. Say it in the team chat first.
+2. Adding a field is fine. Removing or renaming one raises the version to v2.
+3. Update this file in the same commit.

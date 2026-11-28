@@ -1,0 +1,19 @@
+{
+  "floors": [
+    { "id": "a-1", "name": "Building A, floor 1", "order": 1, "svg": "a-1.svg" },
+    { "id": "a-2", "name": "Building A, floor 2", "order": 2, "svg": "a-2.svg" }
+  ],
+  "rooms": [
+    { "id": "a-1-01", "name": "A 1.01 Library", "floorId": "a-1", "type": "open", "capacity": 40 },
+    { "id": "a-1-05", "name": "A 1.05 Study hall", "floorId": "a-1", "type": "open", "capacity": 25 },
+    { "id": "a-1-12", "name": "A 1.12", "floorId": "a-1", "type": "bookable", "capacity": 6 },
+    { "id": "a-2-01", "name": "A 2.01 Lounge", "floorId": "a-2", "type": "open", "capacity": 30 },
+    { "id": "a-2-14", "name": "A 2.14", "floorId": "a-2", "type": "bookable", "capacity": 8 },
+    { "id": "a-2-15", "name": "A 2.15", "floorId": "a-2", "type": "bookable", "capacity": 4 }
+  ],
+  "users": [
+    { "id": "u-anna", "name": "Anna", "role": "student" },
+    { "id": "u-ben", "name": "Ben", "role": "student" },
+    { "id": "u-staff", "name": "Facility staff", "role": "staff" }
+  ]
+}

@@ -1,0 +1,41 @@
+"""Backend entry point: uvicorn app.main:app"""
+import logging
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+
+from app.api import rooms, users
+from app.config import get_settings
+from app.db.init import init_db
+from app.domain import checks
+from app.mqtt import client as mqtt_client
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    init_db()
+    checks.start_worker()
+    if get_settings().mqtt_enabled:
+        mqtt_client.start()
+    yield
+    mqtt_client.stop()
+    checks.stop_worker()
+
+
+app = FastAPI(title="Smart Campus Room Assistant", version="0.1.0", lifespan=lifespan)
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+
+
+@app.exception_handler(HTTPException)
+def http_error(request, exc: HTTPException) -> JSONResponse:
+    """Error format from docs/API.md: {"error": {"code", "message"}}."""
+    detail = exc.detail if isinstance(exc.detail, dict) else {"code": "error", "message": str(exc.detail)}
+    return JSONResponse(status_code=exc.status_code, content={"error": detail})
+
+
+app.include_router(users.router)
+app.include_router(rooms.router)

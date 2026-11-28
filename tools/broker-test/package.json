@@ -1,0 +1,7 @@
+{
+  "name": "broker-test",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node broker-test.mjs" },
+  "dependencies": { "mqtt": "^5.16.1" }
+}

@@ -1,0 +1,24 @@
+# secrets
+.env
+firmware/main/secrets.h
+
+# python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+backend/weights/
+*.pt
+
+# node
+node_modules/
+
+# builds
+firmware/build/
+firmware/build-*/
+web/dist/
+
+# local
+.DS_Store
+.idea/
+.vscode/

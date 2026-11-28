@@ -158,7 +158,7 @@ def _notify_after_check(db, check: RoomCheck, result: "vision.CheckResult") -> N
         db.add(Notification(
             audience="staff", type="mess", room_id=room, booking_id=booking.id if booking else None,
             text=f"{room} may need cleaning",
-            data={"messScore": result.mess_score, "mess": [m.label for m in result.mess], "unexplained": len(result.unexplained)},
+            data={"messScore": result.messScore, "mess": [m.label for m in result.mess], "unexplained": len(result.unexplained)},
             image=base64.b64decode(result.annotated) if result.annotated else None, created_at=now(),
         ))
 

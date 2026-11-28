@@ -15,8 +15,12 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest==8.3.4", "httpx==0.28.1"]
-# The vision module adds its own pinned dependencies here (ultralytics and so on).
-vision = []
+vision = [
+  "ultralytics==8.4.220",
+  "opencv-python-headless>=4.10.0",
+  "numpy>=1.26.0",
+  "clip @ git+https://github.com/ultralytics/CLIP.git",
+]
 
 [build-system]
 requires = ["setuptools>=68"]

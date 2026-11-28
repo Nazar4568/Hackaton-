@@ -7,7 +7,7 @@ from app.db.session import session_scope
 from app.domain import checks
 from app.domain.rooms import all_room_states
 from app.domain.time import now
-from app.vision.types import BaselineResult, CheckResult, ItemFound, MessFound
+from app.vision.schemas import BaselineResult, CheckResult, ItemDetection, MessDetection
 
 JPEG = b"\xff\xd8fake\xff\xd9"
 
@@ -15,9 +15,9 @@ JPEG = b"\xff\xd8fake\xff\xd9"
 def fake_vision(monkeypatch):
     monkeypatch.setattr(vision, "analyze_baseline", lambda m, j: BaselineResult(width=640, height=480))
     monkeypatch.setattr(vision, "run_check", lambda m, b, bj, aj: CheckResult(
-        items=[ItemFound(label="laptop", score=0.9, box=(1, 2, 3, 4), model="yolo26l", crop="")],
-        mess=[MessFound(label="paper cup", score=0.7, box=(5, 6, 7, 8), model="yoloe-26")],
-        messScore=40, untidy=True,
+        items=[ItemDetection(label="laptop", score=0.9, box=(1, 2, 3, 4), model="yolo26l", crop="")],
+        mess=[MessDetection(label="paper cup", score=0.7, box=(5, 6, 7, 8), model="yoloe-26")],
+        messScore=50, untidy=True,
     ))
     checks.publish_cmd = lambda room, payload: None
 

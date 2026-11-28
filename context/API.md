@@ -90,7 +90,7 @@ Everything the side panel needs after a click on a room.
 {
   "room": { "id": "a-2-14", "name": "A 2.14", "floorId": "a-2", "type": "bookable", "capacity": 8 },
   "state": { "online": true, "occupied": false, "status": "free", "noise": 38.0, "updatedAt": "2026-11-28T15:30:10Z" },
-  "today": [ { "start": "2026-11-28T16:00:00Z", "end": "2026-11-28T17:00:00Z", "mine": true, "bookingId": "b-42" } ],
+  "today": [ { "start": "2026-11-28T16:00:00Z", "end": "2026-11-28T17:00:00Z", "mine": true, "bookingId": 42 } ],
   "forecast": [ { "hour": "2026-11-28T17:00:00Z", "busy": 2 } ]
 }
 ```
@@ -111,7 +111,7 @@ Stored in their own table with `roomId`. The database refuses overlapping bookin
 
 ```json
 {
-  "id": "b-42", "roomId": "a-2-14", "userId": "u-anna",
+  "id": 42, "roomId": "a-2-14", "userId": "u-anna",
   "start": "2026-11-28T16:00:00Z", "end": "2026-11-28T17:00:00Z",
   "state": "active", "checkInAt": "2026-11-28T16:04:00Z", "endedAt": null, "outcome": null
 }
@@ -125,21 +125,34 @@ Stored in their own table with `roomId`. The database refuses overlapping bookin
 | `no_show` | Nobody came within 15 min of `start`, the room was released |
 | `cancelled` | Cancelled by the user before `start` |
 
-`outcome` is set when the booking ends: `on_time`, `left_early`, `short_break`, `overstay`, `no_show`.
+`outcome` is set when the booking ends: `on_time`, `left_early`, `overstay`, `no_show`. A short break (people back within 10 min) is not an outcome, such a booking ends as `on_time`. Ending a booking with `POST /api/bookings/:id/end` gives `on_time`. `left_early` means the room was left empty for more than 10 min without ending the booking.
 
 | Endpoint | Body | Result |
 |---|---|---|
 | `GET /api/bookings?mine=true` | | My bookings, newest first |
-| `POST /api/bookings` | `{ "roomId": "a-2-14", "start": "...", "end": "..." }` | `201` with the booking. `409 slot_taken` if taken, `400 bad_slot` if not on the 30 min grid or the room is not bookable |
-| `DELETE /api/bookings/:id` | | Cancel before `start`. `409` if already active |
-| `POST /api/bookings/:id/end` | | "I am leaving now". Ends the booking and starts the room check |
+| `POST /api/bookings` | `{ "roomId": "a-2-14", "start": "...", "end": "..." }` | `201` with the booking. `409 slot_taken` if taken, `400 bad_slot` if not on the 30 min grid, longer than 240 min, already over, more than 14 days ahead, or the room is not bookable |
+| `DELETE /api/bookings/:id` | | Cancel before `start`. `409 already_started` if already active |
+| `POST /api/bookings/:id/end` | | "I am leaving now". Ends the booking with `outcome: on_time`. `409 not_active` if the booking is not active. The room check starts later, when the room has been empty for 60 s |
+
+Ids of bookings and notifications are integers. `requestId` of a room check stays a string.
+
+| Error | When |
+|---|---|
+| `400 bad_slot` | See `POST /api/bookings` |
+| `400 bad_range` | `from` and `to` of `GET /api/rooms/:id/bookings` are more than 14 days apart, or `to` is before `from` |
+| `401 no_user` | The endpoint needs `X-User-Id` |
+| `403 not_yours` | The booking belongs to another user |
+| `404 not_found` | No booking with this id |
+| `409 slot_taken` | The slot overlaps another booking of the same room |
+| `409 already_started` | `DELETE` of a booking that is already active |
+| `409 not_active` | `POST /api/bookings/:id/end` of a booking that is not active |
 
 ## 6. Notifications
 
 ```json
 {
-  "id": "n-7", "audience": "user", "type": "item_left", "roomId": "a-2-14", "bookingId": "b-42",
-  "text": "Looks like a backpack was left in A 2.14", "imageUrl": "/api/notifications/n-7/image",
+  "id": 7, "audience": "user", "type": "item_left", "roomId": "a-2-14", "bookingId": 42,
+  "text": "Looks like a backpack was left in A 2.14", "imageUrl": "/api/notifications/7/image",
   "createdAt": "2026-11-28T17:01:30Z", "read": false
 }
 ```
@@ -175,8 +188,8 @@ Soft and private, only the user sees their own score.
 
 | Endpoint | Result |
 |---|---|
-| `GET /api/me/reliability` | `{ "score": 86, "history": [ { "bookingId": "b-40", "outcome": "no_show", "delta": -10, "appeal": null } ] }` |
-| `POST /api/me/reliability/appeals` | Body `{ "bookingId": "b-40", "reason": "I was ill" }`. Returns `201` |
+| `GET /api/me/reliability` | `{ "score": 86, "history": [ { "bookingId": 40, "outcome": "no_show", "delta": -10, "appeal": null } ] }` |
+| `POST /api/me/reliability/appeals` | Body `{ "bookingId": 40, "reason": "I was ill" }`. Returns `201` |
 
 ## 8. Demo users
 

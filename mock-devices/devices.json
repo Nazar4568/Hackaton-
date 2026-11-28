@@ -1,0 +1,10 @@
+{
+  "devices": [
+    { "deviceId": "mock-01", "roomId": "a-1-01", "people": 12, "noise": 46.0, "hum": 0.03 },
+    { "deviceId": "mock-02", "roomId": "a-1-05", "people": 4, "noise": 38.0, "hum": 0.02 },
+    { "deviceId": "mock-03", "roomId": "a-1-12", "people": 0, "noise": 31.0, "hum": 0.02 },
+    { "deviceId": "mock-04", "roomId": "a-2-01", "people": 7, "noise": 52.0, "hum": 0.04 },
+    { "deviceId": "mock-05", "roomId": "a-2-14", "people": 0, "noise": 30.0, "hum": 0.05 },
+    { "deviceId": "mock-06", "roomId": "a-2-15", "people": 2, "noise": 41.0, "hum": 0.02 }
+  ]
+}

@@ -1,6 +1,6 @@
 # Backend
 
-Python 3.11, FastAPI, SQLAlchemy, Postgres, paho-mqtt. API in [docs/API.md](../docs/API.md), device messages in [docs/CONTRACT.md](../docs/CONTRACT.md), room check in [docs/MESS_CHECK.md](../docs/MESS_CHECK.md).
+Python 3.11, FastAPI, SQLAlchemy, Postgres, paho-mqtt. API in [docs/API.md](../context/API.md), device messages in [docs/CONTRACT.md](../context/CONTRACT.md), room check in [docs/MESS_CHECK.md](../context/MESS_CHECK.md).
 
 ## Run
 

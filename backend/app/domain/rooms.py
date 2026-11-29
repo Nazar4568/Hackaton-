@@ -43,9 +43,11 @@ def bookable_status(db: Session, room: Room, live: RoomLive | None) -> str:
             Booking.room_id == room.id, Booking.state == "active", Booking.start <= t, Booking.end > t
         )
     )
-    if active is None:
-        return "free"
-    return "in_use" if (live.people or 0) > 0 else "booked"
+    if active is not None:
+        return "in_use" if (live.people or 0) > 0 else "booked"
+    # A booking ended and its room check waits for an empty room.
+    waiting = db.scalar(select(Booking.id).where(Booking.room_id == room.id, Booking.check_status.in_(["pending", "running"])))
+    return "checking" if waiting else "free"
 
 
 def room_state(db: Session, room: Room) -> dict:

@@ -22,6 +22,7 @@ Settings come from the root `.env` (see `.env.example`). `MQTT_ENABLED=false` ru
 | `app/api/` | REST routes. Plain `def`, FastAPI runs them in its thread pool |
 | `app/mqtt/client.py` | flespi link. Telemetry and status go to `room_live`, `check_result` photos go to the vision queue |
 | `app/domain/rooms.py` | Room state for the web app, computed on every request |
+| `app/domain/lifecycle.py` | Background loop every 5 s: booking states, no-show, left early, overstay, when to start a room check, extension offer, device screen |
 | `app/domain/bookings.py` | Booking rules: grid, limits, cancel, end, extend. `ApiError` from `app/domain/errors.py` becomes the API error format |
 | `app/domain/checks.py` | `run_check` requests, the single vision worker thread and its queue, notifications after a check |
 | `app/vision/` | Room check models. Only `load_models`, `analyze_baseline`, `run_check` are used outside |
@@ -42,8 +43,9 @@ Tests need the Postgres from docker compose and are skipped without it. They use
 - `GET /api/health`, `GET /api/users`, `GET /api/rooms/state`, `GET /api/rooms/:id`, `POST /api/rooms/:id/baseline`
 - Bookings: `GET /api/bookings?mine=true`, `POST /api/bookings`, `DELETE /api/bookings/:id`, `POST /api/bookings/:id/end`, `POST /api/bookings/:id/extend`, `GET /api/rooms/:id/bookings`. Limits in `app/config.py`
 - Vision queue: baseline and check tasks, notifications to the booker and staff
+- Lifecycle loop (`app/domain/lifecycle.py`) and `run_check` resend. Timers in `app/config.py`, `DEMO_MODE=true` makes them short
+- `GET /api/notifications`, `POST /api/notifications/:id/read`, `GET /api/notifications/:id/image`
 
 ## Next
 
-- Lifecycle loop: scheduled to active, check-in, no-show release, start the room check 60 s after the room is empty, resend `run_check` after 30 s, `extend_offer` 5 min before the end
-- Notifications endpoints, reliability score, forecast, chat assistant
+- Reliability score, forecast, chat assistant

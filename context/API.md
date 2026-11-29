@@ -13,7 +13,7 @@ The device side is in [CONTRACT.md](CONTRACT.md). Do not change this file withou
 | Booking slots | 30 minutes. `start` and `end` must be on :00 or :30 |
 | Who is calling | Header `X-User-Id: u-anna`. No login, this only picks the demo user. Missing header means read-only |
 | Live updates | The web app polls `GET /api/rooms/state` and `GET /api/notifications` every 5 s |
-| Errors | HTTP status plus `{ "error": { "code": "slot_taken", "message": "..." } }` |
+| Errors | HTTP status plus `{ "error": { "code": "slot_taken", "message": "..." } }`. A missing or malformed field in the body, path or query gives `400 bad_request` |
 
 ## 2. Static data in the repo
 
@@ -69,7 +69,7 @@ Both types share `id`, `name`, `floorId`, `type`, `capacity`. The live state is 
 | `free` | No active booking |
 | `booked` | A booking is active, nobody has come yet |
 | `in_use` | A booking is active and the room is occupied |
-| `checking` | A booking just ended, the room check is running |
+| `checking` | A booking ended and its room check is waiting for an empty room or running |
 | `offline` | The device is offline |
 
 ## 4. Rooms
@@ -163,9 +163,11 @@ Ids of bookings and notifications are integers. `requestId` of a room check stay
 {
   "id": 7, "audience": "user", "type": "item_left", "roomId": "a-2-14", "bookingId": 42,
   "text": "Looks like a backpack was left in A 2.14", "imageUrl": "/api/notifications/7/image",
-  "createdAt": "2026-11-28T17:01:30Z", "read": false
+  "data": { "label": "backpack" }, "createdAt": "2026-11-28T17:01:30Z", "read": false
 }
 ```
+
+`imageUrl` is `null` when there is no image. `data` holds extra fields per type: `label` for `item_left`, `messScore`, `mess` and `unexplained` for the staff `mess`, `end` for `extend_offer`.
 
 | `type` | `audience` | When |
 |---|---|---|
@@ -181,9 +183,9 @@ Ids of bookings and notifications are integers. `requestId` of a room check stay
 
 | Endpoint | Result |
 |---|---|
-| `GET /api/notifications` | For a student, their own. For staff, the staff ones. Polled every 5 s |
-| `POST /api/notifications/:id/read` | Marks as read |
-| `GET /api/notifications/:id/image` | For `item_left`, a JPEG crop of the found item only, never the whole room. For staff `mess`, the after photo with boxes drawn. The booker's `mess` has no image |
+| `GET /api/notifications` | `{ "notifications": [ ... ] }`, newest first, at most 50. A user gets their own. Staff gets their own plus all `staff` ones. Polled every 5 s |
+| `POST /api/notifications/:id/read` | Marks as read, returns the notification. `404 not_found` if it does not exist or is not visible to the caller |
+| `GET /api/notifications/:id/image` | For `item_left`, a JPEG crop of the found item only, never the whole room. For staff `mess`, the after photo with boxes drawn. The booker's `mess` has no image. Needs `X-User-Id` like every other call. `404 no_image` if there is none |
 
 ## 7. Clean baseline for the mess check
 

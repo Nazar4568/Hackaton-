@@ -38,6 +38,8 @@ curl -X POST "http://localhost:8090/rooms/a-2-15?people=0&hum=0.6&photo=after.jp
 
 Fields: `people`, `noise` (base level, people add to it), `hum` (0-1), `brightness` (0-255), `photo` (file name in the room folder, empty for the first one, an unknown name gives 400). A change sends telemetry at once.
 
+`answer` is a test hook for `run_check`: `auto` (default, follows the contract), `occupied` (says people are inside even if `people` is 0, like a detector that disagrees with telemetry), `error`, `none` (no answer, to test the resend). It stays until it is changed.
+
 ## Run
 
 ```sh

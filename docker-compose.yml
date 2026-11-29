@@ -23,14 +23,17 @@ services:
       context: .
       dockerfile: backend/Dockerfile
       args:
-        INSTALL_VISION: "false"
+        # Room check models (CPU PyTorch, about 1 GB more). false gives a small image, then set VISION_ENABLED=false.
+        INSTALL_VISION: ${INSTALL_VISION:-true}
     env_file: .env
     environment:
       DATABASE_URL: postgresql+psycopg://campus:campus@db:5432/campus
-      VISION_ENABLED: "false"
       PYTHONUNBUFFERED: "1"
     ports:
       - "8000:8000"
+    volumes:
+      # Model weights (about 400 MB) are downloaded on the first start and kept here.
+      - vision-weights:/app/weights
     depends_on:
       db:
         condition: service_healthy
@@ -60,3 +63,4 @@ services:
 
 volumes:
   db-data:
+  vision-weights:

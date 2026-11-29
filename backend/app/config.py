@@ -2,9 +2,20 @@
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+
+# DEMO_MODE=true replaces these timers with short ones, so the whole booking story fits into a
+# few minutes on stage. A timer set explicitly in the environment always wins.
+DEMO_TIMERS = {
+    "empty_after_s": 10,
+    "away_after_s": 60,
+    "no_show_after_s": 120,
+    "extend_offer_before_s": 60,
+    "overstay_grace_s": 20,
+}
 
 
 class Settings(BaseSettings):
@@ -24,14 +35,28 @@ class Settings(BaseSettings):
     vision_enabled: bool = True
     vision_torch_threads: int = 0
 
+    demo_mode: bool = False
+
     # A device counts as offline if nothing arrived for this many seconds.
     online_timeout_s: int = 30
-    # A bookable room counts as empty after this many seconds with people == 0.
+    # How often the booking lifecycle loop runs.
+    lifecycle_tick_s: float = 5
+    # The room check starts after the room had people == 0 for this long.
     empty_after_s: int = 60
-    # A booking is released as a no-show if nobody came within this many minutes.
-    no_show_after_min: int = 15
-    # Extra time the device may need to answer run_check before we resend it.
+    # Empty room for this long during a checked-in booking means left_early. Shorter is a short break.
+    away_after_s: int = 600
+    # A booking without check-in this long after its start is released as a no-show.
+    no_show_after_s: int = 900
+    # People still inside this long after the end make the outcome overstay.
+    overstay_grace_s: int = 120
+    # Time the device has to answer run_check before we send it again.
     check_timeout_s: int = 30
+    # run_check is sent at most this many times in total, then the check is an error.
+    check_max_attempts: int = 3
+    # The extension is offered this long before the end of an active booking.
+    extend_offer_before_s: int = 300
+    # Times on the device screen are shown in this zone.
+    display_tz: str = "Europe/Copenhagen"
 
     # Bookings: slot grid, longest booking, how far ahead, longest calendar range.
     slot_minutes: int = 30
@@ -40,6 +65,14 @@ class Settings(BaseSettings):
     calendar_max_days: int = 14
     # One extension adds this many minutes to the end of an active booking.
     extend_minutes: int = 30
+
+    @model_validator(mode="after")
+    def _demo_timers(self) -> "Settings":
+        if self.demo_mode:
+            for name, value in DEMO_TIMERS.items():
+                if name not in self.model_fields_set:
+                    setattr(self, name, value)
+        return self
 
 
 @lru_cache

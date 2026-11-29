@@ -40,6 +40,19 @@ export type Booking = {
 
 export type Slot = { start: string; end: string; mine: boolean; bookingId?: number };
 
+export type Notification = {
+  id: number;
+  audience: 'user' | 'staff';
+  type: string;
+  roomId: string;
+  bookingId: number | null;
+  text: string;
+  imageUrl: string | null;
+  data: Record<string, unknown>;
+  createdAt: string;
+  read: boolean;
+};
+
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -87,6 +100,16 @@ export const api = {
   cancelBooking: (id: number) => request<Booking>('DELETE', `/api/bookings/${id}`),
   endBooking: (id: number) => request<Booking>('POST', `/api/bookings/${id}/end`),
   extendBooking: (id: number) => request<Booking>('POST', `/api/bookings/${id}/extend`),
+  notifications: () =>
+    request<{ notifications: Notification[] }>('GET', '/api/notifications').then((r) => r.notifications),
+  markRead: (id: number) => request<Notification>('POST', `/api/notifications/${id}/read`),
+  setBaseline: (roomId: string) => request<{ requestId: string }>('POST', `/api/rooms/${roomId}/baseline`),
+  /** Images need X-User-Id, so they are fetched and shown as a blob URL, not by <img src> directly. */
+  image: async (path: string): Promise<string> => {
+    const res = await fetch(`${API_URL}${path}`, { headers: currentUserId ? { 'X-User-Id': currentUserId } : {} });
+    if (!res.ok) throw new ApiError(res.status, 'no_image', `GET ${path}: ${res.status}`);
+    return URL.createObjectURL(await res.blob());
+  },
 };
 
 export function errorText(e: unknown): string {

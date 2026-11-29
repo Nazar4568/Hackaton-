@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from app.config import get_settings
 from app.db.models import Room, RoomLive, TelemetrySample
 from app.db.session import session_scope
-from app.domain import checks
+from app.domain import checks, lifecycle
 from app.domain.time import now
 
 log = logging.getLogger(__name__)
@@ -129,3 +129,4 @@ def _on_status(db: Session, room_id: str, data: dict) -> None:
     live.fw = data.get("fw", live.fw)
     if live.device_state == "online":
         live.last_seen_at = now()
+        lifecycle.device_online(room_id)

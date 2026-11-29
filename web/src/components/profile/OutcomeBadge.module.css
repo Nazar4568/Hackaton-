@@ -1,0 +1,25 @@
+.badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 12px;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.good {
+  background: var(--state-free);
+}
+
+.warn {
+  background: var(--state-booked);
+}
+
+.bad {
+  background: var(--state-in-use);
+}
+
+.neutral {
+  background: var(--surface-sunk);
+}

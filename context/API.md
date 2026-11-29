@@ -172,7 +172,7 @@ Ids of bookings and notifications are integers. `requestId` of a room check stay
 | `type` | `audience` | When |
 |---|---|---|
 | `item_left` | `user` (the booker) | Room check found an item |
-| `released` | `user` | The booking was released as a no-show. If the booking was shorter than the 15 min no-show window (created in the middle of a slot) and ended before anyone came, the text is "Your booking ended before you arrived." and no points are taken |
+| `released` | `user` | The booking was released as a no-show. If the booking ended before anyone came and it was shorter than the 15 min no-show window (created in the middle of a slot), or the room device was offline, the text is "Your booking ended before you arrived." and no points are taken |
 | `extend_offer` | `user` (the booker) | 5 min before the end, the next slot is free and people are in the room. Has `bookingId`, the web app shows an "Extend +30 min" button |
 | `projector_on` | `staff` | Projector still on after the booking |
 | `lights_on` | `staff` | Lights still on after the booking |

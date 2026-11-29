@@ -4,7 +4,7 @@
 
 | Component | What it does | Tech |
 |---|---|---|
-| Device | Counts people with its own model, measures noise, takes a photo of the empty room on request, shows text on its screen | ESP32-S3-EYE in the Velxio simulator, ESP-IDF, ESP-DL `pedestrian_detect`. See [FIRMWARE.md](FIRMWARE.md) |
+| Device | Counts people with its own model, measures noise, takes a photo of the empty room on request | ESP32-S3-EYE in the Velxio simulator, ESP-IDF, ESP-DL `pedestrian_detect`. See [FIRMWARE.md](FIRMWARE.md) |
 | Broker | Routes messages between devices and backend by topic, enforces who may publish and subscribe what | flespi cloud MQTT, one ACL token per role |
 | mock-devices | Pretends to be room devices with the same messages as the board, values and photos changeable over HTTP | Python, paho-mqtt |
 | Backend | Everything that needs a decision: room state, bookings, no-shows, score, room checks, notifications, assistant, REST API | Python 3.11, FastAPI, SQLAlchemy |
@@ -21,7 +21,7 @@
 ```mermaid
 flowchart LR
   subgraph Room
-    EYE["ESP32-S3-EYE<br/>camera, mic, screen"]
+    EYE["ESP32-S3-EYE<br/>camera, mic"]
   end
   subgraph Cloud
     BR[("flespi broker")]
@@ -67,7 +67,7 @@ The device senses, the backend decides. One firmware works for every room: the d
 | Noise level | Bookings, check-in, no-show, left early, overstay |
 | Refuses to take a photo while it sees people (`occupied`) | When a room check runs, and what the photo shows |
 | On `run_check`: a fresh frame, people detection on that frame, then the photo | Reliability score |
-| Shows the text it gets with `display` | Who gets which notification, what the screen shows |
+| Logs the text it gets with `display` (the LCD shows the camera preview) | Who gets which notification, what the screen text is |
 
 ## What is simulated, what is external
 

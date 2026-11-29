@@ -40,7 +40,7 @@ Open rooms have no booking: anyone can walk in. Rooms without a device (stairs, 
 2. The booking appears in **My bookings** and as a strip under the header while it runs.
 3. **Check-in is automatic:** the first telemetry with `people > 0` during the booking checks it in.
 4. Not there within 15 minutes: the booking is released (no-show, -15) and the slot is free again.
-5. **Extend +30** while the booking runs, if the next 30 minutes are free. Five minutes before the end the app (and the device screen) offers this by itself.
+5. **Extend +30** while the booking runs, if the next 30 minutes are free. Five minutes before the end the app offers this by itself (the offer is also sent as device screen text).
 6. **I'm leaving** ends the booking now as on time. The room check runs once the room is empty.
 7. Left without pressing it: after 10 minutes of an empty room the booking ends as left early (-5). A shorter break changes nothing.
 8. Still inside after the end: once they leave, or when the next booking starts, the outcome becomes overstay (-5) if it took more than 2 minutes.

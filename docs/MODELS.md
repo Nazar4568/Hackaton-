@@ -14,12 +14,12 @@ We train nothing. Ready models and simple signal processing solve each task, and
 | Item | Value |
 |---|---|
 | Model | Espressif `pedestrian_detect`, Pico S8 v1, INT8, embedded in the firmware |
-| Input | 224x224 RGB, the centre crop of the 640x480 camera frame |
-| Output | Boxes after a score threshold of 0.7 and NMS 0.5. The count of boxes is `people` |
+| Input | The 640x480 camera frame, letterboxed to the model input by the ESP-DL preprocessor |
+| Output | Boxes after the model's score threshold and NMS. The count of boxes is `people` |
 | Velxio build | The emulator crashes on the optimised S3 SIMD kernels, so the firmware is built with portable scalar kernels (`VELXIO_SCALAR=ON`). A real board uses the native kernels |
 | Speed in Velxio | About 4.7 s per frame (scalar) |
 | Accuracy check | 3 people found on the reference photo, outputs equal to the CPU reference bit for bit |
-| Limits | Meant for standing or walking people. The centre crop sees only the middle of the frame |
+| Limits | Meant for standing or walking people |
 
 Details in [FIRMWARE.md](FIRMWARE.md).
 

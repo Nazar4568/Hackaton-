@@ -110,7 +110,7 @@ Take a photo of the empty room and answer with `check_result`. `requestId` start
 |---|---|---|
 | `lines` | array of strings | At most 4 lines, at most 20 characters each |
 
-The device shows the lines as they are. The backend sends:
+The device does not interpret the lines. The current firmware prints them to the serial log, mock-devices log them. The backend sends:
 
 | Room status | Lines |
 |---|---|

@@ -42,7 +42,7 @@ All timers and score values from [USER_FLOW.md](USER_FLOW.md#timers) can be set 
 
 ## Tokens
 
-- **Where they live:** `.env` (backend, mock-devices, LLM key) and `firmware/main/secrets.h` (devices token). Both are in `.gitignore`.
+- **Where they live:** `.env` (backend, mock-devices, LLM key) and the local firmware secrets header (devices token, see [FIRMWARE.md](FIRMWARE.md#secrets)). Both are in `.gitignore`.
 - **Never** in the repo, in a shared Velxio project, in chat or in screenshots. A firmware image built with a real token is a secret too.
 - **Create your own flespi tokens:** sign up at flespi.io, open **Tokens**, create three tokens with ACL for MQTT:
 

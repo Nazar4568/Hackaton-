@@ -76,7 +76,7 @@ stateDiagram-v2
 2. MQTT `CONNECT` with client id = `deviceId`, the `devices` token as username, and a **last will**: retained `status` `offline` on its own room topic.
 3. After `CONNACK` the device publishes retained `status` `online` and subscribes to its `cmd` topic.
 4. It sends telemetry periodically. Keepalive pings keep the session open between messages.
-5. If the device stops (simulator closed, network gone), the broker publishes the last will after 1.5 × keepalive without traffic.
+5. If the device stops (simulator closed, network gone), the broker publishes the last will after 1.5 × keepalive without traffic. The board uses keepalive 30 s, so about 45 s.
 
 A second connection with the same client id kicks out the first one, so every device id is unique.
 
@@ -96,7 +96,7 @@ A second connection with the same client id kicks out the first one, so every de
 | What | Value | Where it is set |
 |---|---|---|
 | `status` `online` | Once on every connect, retained | Device |
-| `telemetry` from the board | Once per camera and detection cycle | Firmware, see [FIRMWARE.md](FIRMWARE.md) |
+| `telemetry` from the board | Every 10 s, `people` from the latest frame (one frame every 20 s) | Firmware, see [FIRMWARE.md](FIRMWARE.md) |
 | `telemetry` from mock-devices | Every 10 s, and at once after a value is changed over HTTP | `MOCK_TELEMETRY_S` |
 | Lifecycle loop | Every 5 s | `LIFECYCLE_TICK_S` |
 | `display` | When the screen text of a room changes, and again after the device comes online. Only for bookable rooms | Backend |
@@ -125,7 +125,7 @@ sequenceDiagram
   Note over BE: room online, screen text marked as not sent
   BE->>B: cmd display ["A 2.14","FREE"]
   B->>D: cmd display
-  Note over D: screen shows A 2.14 / FREE
+  Note over D: prints the lines to the serial log
 ```
 
 ### 7.2 Telemetry to the map

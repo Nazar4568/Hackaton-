@@ -1,6 +1,8 @@
 # secrets
 .env
 firmware/main/secrets.h
+firmware/**/eye_secrets.h
+firmware/eye_secrets.h
 
 # python
 __pycache__/

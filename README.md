@@ -21,7 +21,7 @@ The app is for **students** (find, book and use a room) and **staff** (keep room
 - **Room check after a booking.** The device takes a photo of the empty room. The backend compares it with a clean photo of the same room. Forgotten items go to the booker as a photo crop. Mess goes to staff with an annotated photo.
 - **Reliability score.** 0-100 per student, private. On time +2, left early or overstay -5, no-show -15.
 - **Room finder assistant.** "Quiet room for 4 at 15:00 for an hour": an LLM suggests up to 3 rooms from live data, each with Show on map and Book.
-- **Screen on the device.** The board shows the room state: `FREE`, `BOOKED until 10:00`, `CHECKING`, an offer to extend.
+- **Device screen text.** The backend sends each room device its state as text (`FREE`, `BOOKED until 10:00`, `CHECKING`, an offer to extend). The current firmware prints it to the serial log, the board LCD shows the camera preview.
 
 ## Architecture
 
@@ -42,7 +42,7 @@ Each room has one device. It counts people on the board and measures noise, and 
 
 | Where | What runs there |
 |---|---|
-| Device (ESP32-S3-EYE in the Velxio simulator) | Camera, people count with ESP-DL on the board, noise from the microphone, the privacy rule (no photo while people are in the room), the photo for a room check, the screen |
+| Device (ESP32-S3-EYE in the Velxio simulator) | Camera, people count with ESP-DL on the board, noise from the microphone, the privacy rule (no photo while people are in the room), the photo for a room check |
 | Backend (Docker on a laptop) | Room state, bookings and their lifecycle, reliability score, room check models, notifications, the assistant, REST API |
 | Simulated or external | The laptop webcam is the board camera in Velxio. Five more rooms come from `mock-devices`. The broker is flespi in the cloud. The assistant LLM is Groq (local Ollama is an option) |
 
@@ -101,13 +101,13 @@ docker compose up --build
 
 ## Device (firmware)
 
-The firmware is in [firmware/](firmware/). It contains no keys. Everyone puts their own `devices` token into `main/secrets.h` (copy `main/secrets.h.example`, the file is in `.gitignore`). It is built in Velxio in ESP-IDF mode. Details in [firmware/README.md](firmware/README.md) and [docs/FIRMWARE.md](docs/FIRMWARE.md).
+The firmware is in [firmware/](firmware/). It contains no keys. Everyone puts their own `devices` token into a local secrets header (see [docs/FIRMWARE.md](docs/FIRMWARE.md#secrets), it is in `.gitignore`). It is built in Velxio in ESP-IDF mode. Details in [firmware/README.md](firmware/README.md) and [docs/FIRMWARE.md](docs/FIRMWARE.md).
 
 A firmware image built with a real token is a secret too. Do not commit or share it.
 
 ## Security notes
 
-- Secrets live only in `.env` (backend, mock-devices, assistant) and `firmware/main/secrets.h`. Both are in `.gitignore`.
+- Secrets live only in `.env` (backend, mock-devices, assistant) and the local firmware secrets header. Both are in `.gitignore`.
 - Every broker client has its own token with ACL rules. A leaked `devices` token can send fake telemetry, but cannot read photos and cannot send commands.
 - The device never takes a photo while it sees people. Photos are only of empty rooms.
 - The demo has no login: the user is picked in the UI and sent as `X-User-Id`. Real use needs university SSO (see Limitations).

@@ -56,7 +56,7 @@ Key decisions, each as: decision / context / options / why / consequences.
 - **Context.** Rooms differ (bookable, open), rules change often.
 - **Options.** Logic in the firmware; logic in the backend.
 - **Why.** One firmware for every room. Rule changes need no firmware rebuild. The device does not know room types, bookings or users.
-- **Consequences.** The device shows whatever text the backend sends with `display`.
+- **Consequences.** The screen text also comes from the backend (`display`), the device does not interpret it.
 
 ## 9. Room check against a clean baseline, no vision LLM
 
@@ -153,5 +153,5 @@ Key decisions, each as: decision / context / options / why / consequences.
 
 - **Context.** The repo is public, the firmware image contains whatever token it was built with.
 - **Options.** Shared team tokens in code; secrets only in local files.
-- **Why.** Tokens live only in `.env` and `firmware/main/secrets.h`, both in `.gitignore`. Each role has its own token with ACL rules on the broker.
+- **Why.** Tokens live only in `.env` and the local firmware secrets header (see FIRMWARE.md), both in `.gitignore`. Each role has its own token with ACL rules on the broker.
 - **Consequences.** Everyone creates their own tokens. A firmware image built with a real token is a secret too.

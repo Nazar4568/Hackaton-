@@ -1,0 +1,64 @@
+.host {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 380px;
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 14px 14px 18px;
+  border-left: 6px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+  font-weight: 500;
+  pointer-events: auto;
+  animation: slide-in 0.2s ease-out;
+}
+
+.success {
+  border-left-color: var(--state-free);
+}
+
+.error {
+  border-left-color: var(--state-in-use);
+}
+
+.info {
+  border-left-color: var(--accent);
+}
+
+.close {
+  flex: none;
+  margin-left: auto;
+  padding: 2px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (max-width: 768px) {
+  .host {
+    right: 12px;
+    bottom: calc(var(--strip-h) + 16px);
+    left: 12px;
+    max-width: none;
+  }
+}

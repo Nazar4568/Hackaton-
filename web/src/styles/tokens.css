@@ -1,0 +1,49 @@
+/* Design tokens. Every colour in the app comes from here. */
+:root {
+  /* Base */
+  --bg: #fbf3ec;
+  --surface: #fff8f2;
+  --surface-sunk: #f5e9df;
+  --text: #3b2f2a;
+  --text-muted: #8c7b70;
+  --accent: #e08e6d;
+  --on-accent: #ffffff;
+  --danger: #d9534f;
+  --on-danger: #ffffff;
+
+  /* Bookable rooms */
+  --state-free: #a8d5ba;
+  --state-booked: #f6d58e;
+  --state-in-use: #f4a99a;
+  --state-checking: #c9b6e4;
+  --state-offline: #d9d4cf;
+
+  /* Open rooms, turquoise scale */
+  --open-quiet: #cdede8;
+  --open-busy: #8fd3c8;
+  --open-full: #4fb3a6;
+
+  /* Rooms without a sensor and service rooms */
+  --service: #e8e2dc;
+
+  /* Score ring */
+  --score-good: #7cc49a;
+  --score-mid: #f2c463;
+  --score-low: #e8806a;
+
+  /* Shape */
+  --radius-sm: 8px;
+  --radius: 12px;
+  --radius-lg: 16px;
+  --shadow-sm: 0 1px 3px rgba(59, 47, 42, 0.08);
+  --shadow: 0 4px 16px rgba(59, 47, 42, 0.08);
+  --shadow-lg: 0 12px 32px rgba(59, 47, 42, 0.14);
+  --focus: 0 0 0 3px rgba(224, 142, 109, 0.55);
+
+  /* Layout */
+  --header-h: 56px;
+  --strip-h: 40px;
+  --panel-w: 360px;
+
+  --font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}

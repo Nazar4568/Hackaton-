@@ -285,9 +285,9 @@ void app_main(void)
         if ((a_ok || b_ok) && esp_netif_is_netif_up(station)) {
             probe_mqtt(a_ok ? broker_a : broker_b);
         } else {
-            printf("[MQTT] | state=skipped | reason=%s\n", a_ok || b_ok ? "link_down" : "broker_tcp_failed");
+            printf("[MQTT :)] | state=skipped | reason=%s\n", a_ok || b_ok ? "link_down" : "broker_tcp_failed");
         }
         probe_dns();
         printf("[DIAG] | state=complete | internal_heap=%zu\n", internal_heap());
     }
-}
+}          

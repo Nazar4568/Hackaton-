@@ -36,7 +36,7 @@ app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], all
 
 @app.exception_handler(HTTPException)
 def http_error(request, exc: HTTPException) -> JSONResponse:
-    """Error format from context/API.md: {"error": {"code", "message"}}."""
+    """Error format from docs/API.md: {"error": {"code", "message"}}."""
     detail = exc.detail if isinstance(exc.detail, dict) else {"code": "error", "message": str(exc.detail)}
     return JSONResponse(status_code=exc.status_code, content={"error": detail})
 

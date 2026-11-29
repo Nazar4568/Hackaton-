@@ -1,4 +1,4 @@
-"""Notifications (context/API.md, section 6). Endpoints are plain def, FastAPI runs them in its thread pool."""
+"""Notifications (docs/API.md, section 6). Endpoints are plain def, FastAPI runs them in its thread pool."""
 from fastapi import APIRouter, Depends, Response
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session

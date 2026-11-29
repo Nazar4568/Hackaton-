@@ -1,4 +1,4 @@
-"""Bookings (context/API.md, section 5). Endpoints are plain def, FastAPI runs them in its thread pool."""
+"""Bookings (docs/API.md, section 5). Endpoints are plain def, FastAPI runs them in its thread pool."""
 from datetime import datetime
 
 from fastapi import APIRouter, Depends

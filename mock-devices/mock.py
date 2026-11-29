@@ -1,4 +1,4 @@
-"""Fake room devices. Follows context/CONTRACT.md exactly.
+"""Fake room devices. Follows docs/CONTRACT.md exactly.
 
 One process runs several devices. Each device has its own MQTT connection, because the
 client id and the last will are per connection. People, noise, hum and the check photo

@@ -1,4 +1,4 @@
-"""Rooms (context/API.md, section 4). Endpoints are plain def, FastAPI runs them in its thread pool."""
+"""Rooms (docs/API.md, section 4). Endpoints are plain def, FastAPI runs them in its thread pool."""
 from datetime import datetime, time, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query

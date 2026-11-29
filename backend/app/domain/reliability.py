@@ -1,4 +1,4 @@
-"""Reliability score (context/API.md, section 7a). Soft and private.
+"""Reliability score (docs/API.md, section 7a). Soft and private.
 
 Every user starts with the same score. Each finished booking changes it once, by its outcome.
 Room checks (error or skipped) never change it.

@@ -1,4 +1,4 @@
-// App-wide constants. Booking rules mirror backend/app/config.py and context/API.md.
+// App-wide constants. Booking rules mirror backend/app/config.py and docs/API.md.
 
 /** One poll of room state, my bookings and notifications. */
 export const POLL_MS = 5000;

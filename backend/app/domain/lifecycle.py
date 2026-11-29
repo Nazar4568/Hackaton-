@@ -1,4 +1,4 @@
-"""Booking lifecycle loop (context/CONCEPT.md, "Booking lifecycle").
+"""Booking lifecycle loop (docs/USER_FLOW.md).
 
 One background thread wakes up every few seconds, reads bookings and the latest device values
 from the database and moves bookings on: start, check-in, no-show, left early, end, overstay,

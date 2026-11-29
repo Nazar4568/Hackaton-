@@ -1,4 +1,4 @@
-// Response shapes from context/API.md.
+// Response shapes from docs/API.md.
 
 export type BookableStatus = 'free' | 'booked' | 'in_use' | 'checking' | 'offline';
 

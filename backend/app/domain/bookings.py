@@ -1,4 +1,4 @@
-"""Bookings (context/API.md, section 5).
+"""Bookings (docs/API.md, section 5).
 
 The database refuses overlapping bookings (constraint bookings_no_overlap), so a taken
 slot is detected by catching that error, not by checking first.

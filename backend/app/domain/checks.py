@@ -1,4 +1,4 @@
-"""Room checks and baselines (context/MESS_CHECK.md).
+"""Room checks and baselines (docs/ROOM_CHECK.md).
 
 One background thread owns the vision models and works through a queue, so the models are
 never touched by two threads. MQTT handlers and endpoints only put tasks into the queue.

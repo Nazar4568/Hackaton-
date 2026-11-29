@@ -1,4 +1,4 @@
-"""Room finder (context/API.md, section 9). Plain def: the model call blocks one pool thread."""
+"""Room finder (docs/API.md, section 9). Plain def: the model call blocks one pool thread."""
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session

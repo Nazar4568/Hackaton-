@@ -1,1 +1,1 @@
-"""Room finder assistant (context/API.md, section 9). A local model in Ollama suggests rooms."""
+"""Room finder assistant (docs/API.md, section 9). An LLM suggests rooms from live data."""

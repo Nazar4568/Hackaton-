@@ -16,6 +16,7 @@ export const api = {
   setBaseline: (roomId: string) => request<{ requestId: string }>('POST', `/api/rooms/${roomId}/baseline`),
 
   myBookings: () => request<{ bookings: Booking[] }>('GET', '/api/bookings?mine=true').then((r) => r.bookings),
+  pastBookings: () => request<{ bookings: Booking[] }>('GET', '/api/bookings?mine=true&past=true').then((r) => r.bookings),
   createBooking: (roomId: string, start: Date, end: Date) =>
     request<Booking>('POST', '/api/bookings', { roomId, start: start.toISOString(), end: end.toISOString() }),
   cancelBooking: (id: number) => request<Booking>('DELETE', `/api/bookings/${id}`),

@@ -45,6 +45,10 @@ export type Booking = {
   checkInAt: string | null;
   endedAt: string | null;
   outcome: Outcome | null;
+  /** Room check after the booking. */
+  checkStatus: 'pending' | 'running' | 'done' | 'skipped' | 'error' | null;
+  /** Reliability points this booking changed, null while it has no outcome. */
+  scoreDelta: number | null;
 };
 
 export type Slot = { start: string; end: string; mine: boolean; bookingId?: number };

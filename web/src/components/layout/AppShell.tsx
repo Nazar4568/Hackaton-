@@ -3,6 +3,7 @@ import { useCurrentUser } from '../../hooks/useCurrentUser';
 import { useNotifications } from '../../hooks/useNotifications';
 import { useRoomsState } from '../../hooks/useRoomsState';
 import type { Page } from '../../hooks/useRoute';
+import ActiveBookingStrip from '../booking/ActiveBookingStrip';
 import ToastHost from '../notifications/ToastHost';
 import ConnectionBanner from './ConnectionBanner';
 import Header from './Header';
@@ -31,6 +32,7 @@ export default function AppShell({ page, children }: { page: Page; children: Rea
   return (
     <div className={styles.shell}>
       <Header page={page} nav={navFor(isStaff)} unread={unread} bellOpen={bellOpen} onBell={() => setBellOpen((v) => !v)} />
+      <ActiveBookingStrip />
       {connectionLost && <ConnectionBanner />}
       <main className={styles.main}>{children}</main>
       <ToastHost />

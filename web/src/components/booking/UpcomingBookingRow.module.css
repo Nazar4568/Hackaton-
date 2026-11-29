@@ -1,0 +1,31 @@
+.row {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.room {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.when {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+@media (max-width: 768px) {
+  .row {
+    grid-template-columns: 1fr auto;
+  }
+
+  .when {
+    grid-column: 1;
+    grid-row: 2;
+  }
+}

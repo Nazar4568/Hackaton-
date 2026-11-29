@@ -27,6 +27,7 @@ END $$;
 ADD_COLUMNS_SQL = [
     "ALTER TABLE bookings ADD COLUMN IF NOT EXISTS check_status VARCHAR(20)",
     "ALTER TABLE bookings ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ",
+    "ALTER TABLE users ADD COLUMN IF NOT EXISTS score INTEGER NOT NULL DEFAULT 100",
 ]
 
 
@@ -53,5 +54,9 @@ def seed() -> None:
             if db.get(RoomLive, r["id"]) is None:
                 db.add(RoomLive(room_id=r["id"]))
         for u in data.get("users", []):
-            db.merge(User(id=u["id"], name=u["name"], role=u["role"]))
+            user = db.get(User, u["id"])
+            if user is None:
+                db.add(User(id=u["id"], name=u["name"], role=u["role"], score=get_settings().score_start))
+            else:
+                user.name, user.role = u["name"], u["role"]
     log.info("seeded %d rooms", len(data["rooms"]))

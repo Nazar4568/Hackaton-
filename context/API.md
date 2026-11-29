@@ -167,7 +167,7 @@ Ids of bookings and notifications are integers. `requestId` of a room check stay
 }
 ```
 
-`imageUrl` is `null` when there is no image. `data` holds extra fields per type: `label` for `item_left`, `messScore`, `mess` and `unexplained` for the staff `mess`, `end` for `extend_offer`.
+`imageUrl` is `null` when there is no image. `data` holds extra fields per type: `label` for `item_left`, `messScore`, `mess` and `unexplained` for the staff `mess`, `end` for `extend_offer`, `delta` (points taken) for `released` and `item_left` when the booking lost points.
 
 | `type` | `audience` | When |
 |---|---|---|
@@ -199,6 +199,21 @@ Staff marks the room as clean. The backend sends `run_check` and keeps the photo
 
 Soft and private, only the user sees their own score.
 
+Every user starts with 100 points. Each finished booking changes the score once, by its `outcome`. The score never goes above 100 or below 0.
+
+| `outcome` | Change |
+|---|---|
+| `on_time` | +2 |
+| `left_early` | -5 |
+| `overstay` | -5 |
+| `no_show` | -15 |
+
+A room check that ends in `error` or is `skipped` does not change the score. A `mess` notification does not change it either. The values are in `backend/app/config.py`.
+
+The score comes in `GET /api/users` as `score`, the web app shows it next to the user switcher. `released` and `item_left` notifications say how many points were taken for that booking, if any, in the text and as `data.delta` (for example `-15`).
+
+Not built yet:
+
 | Endpoint | Result |
 |---|---|
 | `GET /api/me/reliability` | `{ "score": 86, "history": [ { "bookingId": 40, "outcome": "no_show", "delta": -10, "appeal": null } ] }` |
@@ -209,8 +224,15 @@ Soft and private, only the user sees their own score.
 `GET /api/users` returns the demo users for the switcher in the UI.
 
 ```json
-{ "users": [ { "id": "u-anna", "name": "Anna", "role": "student" }, { "id": "u-staff", "name": "Facility staff", "role": "staff" } ] }
+{ "users": [ { "id": "u-anna", "name": "Anna", "role": "student", "score": 98 }, { "id": "u-staff", "name": "Facility staff", "role": "staff", "score": 100 } ] }
 ```
+
+## 8a. Demo
+
+| Endpoint | Result |
+|---|---|
+| `GET /api/health` | `{ "ok": true, "demoMode": true }`. The web app shows the reset button only when `demoMode` is true |
+| `POST /api/demo/reset` | Only with `DEMO_MODE=true`, else `403 demo_only`. Deletes all bookings, room checks, notifications and score changes, sets every score back to 100. Clean baselines, rooms, users and telemetry stay. The device screens are sent again |
 
 ## 9. Chat assistant
 

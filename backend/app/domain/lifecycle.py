@@ -18,6 +18,7 @@ from app.db.models import Booking, Notification, Room, RoomCheck, RoomLive
 from app.db.session import session_scope
 from app.domain import checks
 from app.domain.bookings import HOLDING
+from app.domain.reliability import penalty_note, set_outcome
 from app.domain.rooms import is_online, room_state
 from app.domain.time import now
 
@@ -45,6 +46,11 @@ def stop() -> None:
 def device_online(room_id: str) -> None:
     """Called from the MQTT thread on status online. The next tick sends the screen again."""
     _shown.pop(room_id, None)
+
+
+def device_online_all() -> None:
+    """Send every screen again at the next tick, for example after a demo reset."""
+    _shown.clear()
 
 
 def _run() -> None:
@@ -94,21 +100,23 @@ def _room_step(db: Session, room: Room, live: RoomLive | None, t: datetime, to_c
             log.info("booking %s checked in", b.id)
 
         if t >= b.end:
-            _end(b, b.end, outcome=None if present else "on_time")
+            _end(db, b, b.end, outcome=None if present else "on_time")
             log.info("booking %s ended at its end time, %s", b.id, "people still inside" if present else "room empty")
         elif b.check_in_at is None:
             # Nobody came yet. Without a device we can not tell, so we wait.
             since = max(b.start, b.created_at or b.start)
             if online and t - since >= timedelta(seconds=s.no_show_after_s):
-                b.state, b.outcome, b.ended_at = "no_show", "no_show", t
+                b.state, b.ended_at = "no_show", t
+                delta = set_outcome(db, b, "no_show")
                 _notify(db, b, "released",
                         f"Your booking of {room.name} at {_hhmm(b.start)} was released, nobody came within "
-                        f"{s.no_show_after_s // 60} min.")
+                        f"{s.no_show_after_s // 60} min." + (penalty_note(delta, "no_show") if delta < 0 else ""),
+                        data={"delta": delta} if delta < 0 else None)
                 log.info("booking %s released as no-show", b.id)
         elif empty and live.empty_since is not None:
             away = t - max(live.empty_since, b.check_in_at)
             if away >= timedelta(seconds=s.away_after_s):
-                _end(b, t, outcome="left_early")
+                _end(db, b, t, outcome="left_early")
                 log.info("booking %s left early, room empty for %s", b.id, away)
         if b.state == "active" and present:
             _maybe_offer_extension(db, room, b, t)
@@ -122,10 +130,10 @@ def _room_step(db: Session, room: Room, live: RoomLive | None, t: datetime, to_c
         grace = timedelta(seconds=s.overstay_grace_s)
         if empty:
             left_at = live.empty_since or t
-            b.outcome = "overstay" if left_at - b.ended_at > grace else "on_time"
+            set_outcome(db, b, "overstay" if left_at - b.ended_at > grace else "on_time")
             log.info("booking %s outcome %s", b.id, b.outcome)
         elif t - b.ended_at > grace and _next_started(db, room, b, t):
-            b.outcome = "overstay"
+            set_outcome(db, b, "overstay")
             log.info("booking %s overstay, the next booking has started", b.id)
 
     # Room checks waiting for an empty room. One at a time per room.
@@ -150,8 +158,11 @@ def _room_step(db: Session, room: Room, live: RoomLive | None, t: datetime, to_c
         return
 
 
-def _end(b: Booking, at: datetime, outcome: str | None) -> None:
-    b.state, b.ended_at, b.outcome, b.check_status = "completed", at, outcome, "pending"
+def _end(db: Session, b: Booking, at: datetime, outcome: str | None) -> None:
+    """None as outcome means people are still inside, the loop sets it once they leave."""
+    b.state, b.ended_at, b.check_status = "completed", at, "pending"
+    if outcome is not None:
+        set_outcome(db, b, outcome)
 
 
 def _next_started(db: Session, room: Room, b: Booking, t: datetime) -> bool:

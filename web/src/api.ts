@@ -24,7 +24,7 @@ export type BookableRoomState = {
 
 export type RoomState = OpenRoomState | BookableRoomState;
 
-export type User = { id: string; name: string; role: 'student' | 'staff' };
+export type User = { id: string; name: string; role: 'student' | 'staff'; score: number };
 
 export type Booking = {
   id: number;
@@ -89,6 +89,8 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 export const api = {
   roomStates: () => request<{ rooms: RoomState[] }>('GET', '/api/rooms/state').then((r) => r.rooms),
   users: () => request<{ users: User[] }>('GET', '/api/users').then((r) => r.users),
+  health: () => request<{ ok: boolean; demoMode: boolean }>('GET', '/api/health'),
+  demoReset: () => request<{ ok: boolean }>('POST', '/api/demo/reset'),
   myBookings: () => request<{ bookings: Booking[] }>('GET', '/api/bookings?mine=true').then((r) => r.bookings),
   roomSlots: (roomId: string, from: Date, to: Date) =>
     request<{ slots: Slot[] }>(

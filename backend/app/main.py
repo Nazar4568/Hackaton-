@@ -7,7 +7,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api import bookings, notifications, rooms, users
+from app.api import bookings, demo, notifications, rooms, users
 from app.config import get_settings
 from app.db.init import init_db
 from app.domain import checks, lifecycle
@@ -60,3 +60,4 @@ app.include_router(users.router)
 app.include_router(rooms.router)
 app.include_router(bookings.router)
 app.include_router(notifications.router)
+app.include_router(demo.router)

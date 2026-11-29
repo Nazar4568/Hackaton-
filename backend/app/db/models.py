@@ -24,6 +24,8 @@ class User(Base):
     id: Mapped[str] = mapped_column(String(40), primary_key=True)
     name: Mapped[str] = mapped_column(String(100))
     role: Mapped[str] = mapped_column(String(20))  # student | staff
+    # Reliability score, see app/domain/reliability.py.
+    score: Mapped[int] = mapped_column(Integer, default=100, server_default="100")
 
 
 class Floor(Base):
@@ -86,6 +88,19 @@ class Booking(Base):
     # | running (run_check sent or photo in the vision queue) | done | error | skipped
     check_status: Mapped[str | None] = mapped_column(String(20))
     created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class ReliabilityEvent(Base):
+    """One score change per finished booking."""
+
+    __tablename__ = "reliability_events"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    booking_id: Mapped[int] = mapped_column(ForeignKey("bookings.id"), unique=True)
+    outcome: Mapped[str] = mapped_column(String(20))
+    # Points actually applied, after the cap.
+    delta: Mapped[int] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
 class RoomCheck(Base):

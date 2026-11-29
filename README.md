@@ -1,99 +1,143 @@
-# Smart Campus Room Assistant
+# Campus Room Assistant
 
-Campus map with live room state. Bookable rooms get no-show release and a room check after every booking (forgotten items, mess, projector, lights). Open rooms show how many people are there and how loud it is. Room devices are ESP32-S3-EYE boards running in the Velxio simulator, talking MQTT to the backend.
+A web app with a live campus map: it shows which rooms are free right now, books small group rooms, releases bookings nobody shows up for, and checks the room after each booking for forgotten items and mess.
 
 Team `$ ping india`, AAU AI Hackathon 2026, Infineon challenge.
 
-## Repository
+## Problem
 
-| Folder | What |
+- Rooms are booked, but nobody comes. The room stays empty while others look for a place.
+- Students do not know where there is a free or quiet place right now, so they walk from room to room.
+- People leave laptops, phones and backpacks behind.
+- Groups leave cups, bottles and paper on the table.
+- Facility staff learn about all of this late, usually from the next group.
+
+The app is for **students** (find, book and use a room) and **staff** (keep rooms tidy, react to problems).
+
+## What it does
+
+- **Live map.** Floor plans with every room in a colour for its state: free, booked, in use, being checked, offline. Open study rooms show how busy and how loud they are.
+- **Booking with check-in.** 30-minute slots, up to 4 hours. The room device sees people and checks the booking in by itself. Nobody within 15 minutes: the booking is released (no-show).
+- **Room check after a booking.** The device takes a photo of the empty room. The backend compares it with a clean photo of the same room. Forgotten items go to the booker as a photo crop. Mess goes to staff with an annotated photo.
+- **Reliability score.** 0-100 per student, private. On time +2, left early or overstay -5, no-show -15.
+- **Room finder assistant.** "Quiet room for 4 at 15:00 for an hour": an LLM suggests up to 3 rooms from live data, each with Show on map and Book.
+- **Screen on the device.** The board shows the room state: `FREE`, `BOOKED until 10:00`, `CHECKING`, an offer to extend.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  EYE["ESP32-S3-EYE<br/>in Velxio"] <-->|MQTT| BR[("flespi<br/>MQTT broker")]
+  MOCK["mock-devices<br/>5 simulated rooms"] <-->|MQTT| BR
+  BR <-->|MQTT| BE["Backend<br/>FastAPI"]
+  BE --- DB[("PostgreSQL")]
+  BE --- VW["Vision worker<br/>YOLO26 + YOLOE-26"]
+  BE -->|HTTPS| LLM["LLM API<br/>Groq"]
+  WEB["Web app<br/>React + nginx"] -->|REST /api| BE
+```
+
+Each room has one device. It counts people on the board and measures noise, and sends only numbers. Device and backend never talk directly: both connect out to an MQTT broker, which routes messages by topic. The backend holds all the logic (room state, bookings, no-shows, score, room checks, notifications) and serves a REST API to the web app. Details in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Device, backend, simulated
+
+| Where | What runs there |
 |---|---|
-| `context/` | **Temporary.** Latest working versions of all project documents, shared by the team and our coding agents. Start here, see [context/README.md](context/README.md) |
-| `docs/` | Stable documents. Updated from `context/` at feature freeze |
-| `shared/` | `rooms.json`, the single list of floors and rooms, used by the web app and the backend |
-| `backend/` | Python, FastAPI. Bookings, room state, notifications, room check models (`app/vision`), chat assistant |
-| `web/` | React web app with floor maps |
-| `mock-devices/` | Script that pretends to be room devices, follows [CONTRACT.md](docs/CONTRACT.md) |
-| `firmware/` | ESP-IDF firmware for ESP32-S3-EYE |
-| `tools/` | Test sketches for Velxio and a broker test |
+| Device (ESP32-S3-EYE in the Velxio simulator) | Camera, people count with ESP-DL on the board, noise from the microphone, the privacy rule (no photo while people are in the room), the photo for a room check, the screen |
+| Backend (Docker on a laptop) | Room state, bookings and their lifecycle, reliability score, room check models, notifications, the assistant, REST API |
+| Simulated or external | The laptop webcam is the board camera in Velxio. Five more rooms come from `mock-devices`. The broker is flespi in the cloud. The assistant LLM is Groq (local Ollama is an option) |
 
-## Project status (temporary, 29 Nov 01:30)
+## Quick start
 
-### Done
+### 1. What you need
 
-- Concept, development flow, device contract (MQTT), REST API, room check spec. Latest versions in `context/`.
-- Broker: flespi with three ACL tokens. Tested from Velxio: login, access rules, photos up to 64 KB, a real 640x480 frame arrives complete.
-- People detection on the device: ESP-DL `pedestrian_detect` runs in Velxio and matches the CPU reference bit for bit.
-- Firmware build (`firmware/release/firmware.bin`): 640x480 capture every 15 s, people count on the device, noise and hum on the second core, LCD preview, `[RESULT]` line on Serial. No network yet.
-- Backend skeleton: tables and seed, overlapping bookings refused by the database, MQTT ingest, `GET /api/rooms/state`, `GET /api/rooms/:id`, baseline endpoint, vision worker thread with a queue, tests.
-- Vision module delivered (YOLO26 m and l plus YOLOE-26). On CPU about 2.4 s per room check. Merged into the backend, fixes from VISION_REVIEW.md done.
-- All services start with `docker compose up --build`: Postgres, backend, web app, mock-devices. Broker is flespi from `.env`. Checked end to end: backend connects to MQTT, 6 mock rooms show up online with their values, a changed people count shows up in the web app at the next 5 s poll, a stopped or killed mock turns its rooms offline at once.
-- mock-devices: 6 rooms in one process, per the contract (status with last will, telemetry every 10 s, `run_check` with a stored photo, `display` to the log). Values change at run time over HTTP on port 8090.
-- Web app skeleton: React, Vite, TypeScript. One page with the room list from `GET /api/rooms/state`, polled every 5 s.
-- Room finder assistant: `POST /api/assistant`, any OpenAI-compatible LLM from `.env` (Groq `openai/gpt-oss-120b` by default, local Ollama optional with the `local-llm` profile). Search field above the map, results in the side panel. Never suggests a room that does not exist.
-- Web app UI (branch `ui`): floor maps from `shared/floorplan.json` with state colours, zoom and legend; room panel with booking; room finder; active booking strip with the room check result; My bookings; notifications with item crops and annotated photos; profile with reliability ring and history; staff Needs attention and clean baseline; mobile layout.
-- Reliability score (minimal): start 100, on time +2 (at most 100), left early -5, overstay -5, no-show -15. Shown in `GET /api/users` and next to the user switcher. `released` and `item_left` say how many points were taken.
-- Demo reset: `POST /api/demo/reset` and a header button, only with `DEMO_MODE=true`. Clears bookings, checks, notifications and scores, keeps baselines.
-- Lifecycle (slice 3): background loop every 5 s. Scheduled to active, check-in, no-show release with a `released` notification, short break, left early, overstay, room check after an empty room with `run_check` resend (3 tries) and retry after `occupied`, skip when the next booking is in the room, extension offer before the end, device screen (`display`) on every state change. All timers in `backend/app/config.py`, `DEMO_MODE=true` makes them short. Notifications API and panel in the web app (item crops, staff mess with the annotated photo, Extend button), staff button "Set clean baseline". Checked end to end with mock-devices and the real vision models in Docker.
-- Bookings (slice 2): create, my bookings, cancel, "I am leaving now", extend by 30 min, taken slots of a room. Overlaps are refused by the database and returned as `409 slot_taken`. Web app: user switcher, booking form, my bookings with Cancel, Extend +30 min and I am leaving now. Checked against the running stack with curl and in a browser.
+- Docker Desktop
+- About 10 GB free disk space
+- Internet on the first start: the room check models (about 400 MB) are downloaded into a Docker volume
 
-### In progress
-
-- Firmware: MQTT (telemetry, status with last will, `run_check` photo, `display`) on top of the current build.
-- Frontend: floor map and room panel on top of the skeleton.
-
-### Planned
-
-- Real room photos for mock-devices (`mock-devices/photos/<roomId>/clean.jpg` and `after.jpg`, 640x480, below 45 KB). Without them `run_check` answers `error`.
-- Reliability history and appeals (`GET /api/me/reliability`, appeals).
-- UI of the web app (floor maps, room panel).
-- Forecast.
-- Docker build for the firmware. Own Mosquitto in docker compose.
-- Demo script, backup video of the demo, pitch.
-
-### Open questions
-
-- The firmware counts people only in the 224x224 center of the 640x480 frame, so people at the edges are missed. Decide between the center crop and scaling the whole frame down.
-- Telemetry interval: the contract says 10 s, the firmware runs every 15 s. Align one of them.
-- Untidy threshold: one cup currently makes a room "untidy" (see VISION_REVIEW.md).
-
-## Contracts
-
-| Between | Document |
-|---|---|
-| Devices and backend (MQTT) | [context/CONTRACT.md](context/CONTRACT.md) |
-| Backend and web app (REST) | [context/API.md](context/API.md) |
-| Room check | [context/MESS_CHECK.md](context/MESS_CHECK.md) |
-
-## Run locally
-
-Everything in Docker:
+### 2. Get the code
 
 ```sh
-cp .env.example .env          # fill in MQTT_USERNAME and MOCK_MQTT_USERNAME (flespi tokens, passwords empty)
+git clone <repo url>
+cd aau-hackathon
+cp .env.example .env
+```
+
+### 3. MQTT broker
+
+There are **no broker keys in this repo**: not in the code, not in scripts, not in the firmware. Everyone uses their own.
+
+We use [flespi](https://flespi.io): host `mqtt.flespi.io`, port `1883`, MQTT 3.1.1. The login is a flespi token, the password is empty.
+
+1. Sign up at flespi.io.
+2. In **Tokens**, create three ACL tokens: `backend`, `devices`, `mock`. Give each one only its topics under `aau-hack-ping_india/rooms/+/...`, as in the role table in [docs/COMMUNICATION.md](docs/COMMUNICATION.md#roles-and-access).
+3. In `.env`: the `backend` token goes into `MQTT_USERNAME`, the `mock` token into `MOCK_MQTT_USERNAME`. The `devices` token goes only into the firmware (see Device below).
+
+Any MQTT broker with username and password works, for example your own Mosquitto. Change `MQTT_HOST`, `MQTT_USERNAME` and `MQTT_PASSWORD` (and the `MOCK_` pair).
+
+### 4. Assistant (optional)
+
+Pick one:
+
+- Your own Groq key from [console.groq.com](https://console.groq.com) in `LLM_API_KEY`.
+- `ASSISTANT_ENABLED=false`: the rest of the app works without it.
+- A local model: `docker compose --profile local-llm up -d`, then `LLM_BASE_URL=http://ollama:11434/v1`, `LLM_MODEL=qwen2.5:3b`, empty `LLM_API_KEY`. Needs about 10 GB more disk and is slow on CPU.
+
+### 5. Start
+
+```sh
 docker compose up --build
 ```
 
-| Service | URL |
+| Address | What |
 |---|---|
-| Web app | http://localhost:5173 |
-| Backend API | http://localhost:8000/docs |
-| mock-devices control | http://localhost:8090/rooms |
+| http://localhost:5173 | Web app |
+| http://localhost:8000/docs | API docs (OpenAPI) |
+| http://localhost:8090/rooms | mock-devices control (people, noise, photo) |
 
-The backend image includes the room check models (CPU PyTorch, about 3 GB). The first start downloads the weights (about 400 MB) into the `vision-weights` volume. Without the models: `INSTALL_VISION=false` and `VISION_ENABLED=false` in `.env`. `DEMO_MODE=true` makes the booking timers short for a live demo.
+- `DEMO_MODE=true` in `.env` makes the timers short (2 min no-show, 10 s empty room before the check), so a whole booking fits into a few minutes. The header then has a **Reset demo** button.
+- **Phone in the same network:** open `http://<laptop IP>:5173`. The web container forwards `/api` to the backend, so nothing else is needed (allow port 5173 in the firewall if asked).
+- **Without a board** the system runs on mock-devices only. Set `MOCK_ROOMS=` (empty) to simulate all 6 rooms. With a board, leave its room (`a-2-14`) out of `MOCK_ROOMS`.
+- Pick the demo user in the header menu, or with `?user=u-anna`, `?user=u-ben`, `?user=u-staff` in the URL.
 
-Backend outside Docker, for development:
+## Device (firmware)
 
-```sh
-docker compose up -d db       # Postgres
-cd backend
-python -m venv .venv && . .venv/bin/activate
-pip install -e ".[dev]"
-uvicorn app.main:app --reload --port 8000
-```
+The firmware is in [firmware/](firmware/). It contains no keys. Everyone puts their own `devices` token into `main/secrets.h` (copy `main/secrets.h.example`, the file is in `.gitignore`). It is built in Velxio in ESP-IDF mode. Details in [firmware/README.md](firmware/README.md) and [docs/FIRMWARE.md](docs/FIRMWARE.md).
 
-Open http://localhost:8000/docs for the API.
+A firmware image built with a real token is a secret too. Do not commit or share it.
 
-## Secrets
+## Security notes
 
-Broker tokens live only in `.env` and `firmware/main/secrets.h`. Both are in `.gitignore`. Never put a token into the repo, a public Velxio project or the group chat.
+- Secrets live only in `.env` (backend, mock-devices, assistant) and `firmware/main/secrets.h`. Both are in `.gitignore`.
+- Every broker client has its own token with ACL rules. A leaked `devices` token can send fake telemetry, but cannot read photos and cannot send commands.
+- The device never takes a photo while it sees people. Photos are only of empty rooms.
+- The demo has no login: the user is picked in the UI and sent as `X-User-Id`. Real use needs university SSO (see Limitations).
+
+## Documentation
+
+| File | What |
+|---|---|
+| [docs/README.md](docs/README.md) | Where to start and in which order to read |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Components, data flow, what the device and the backend decide, privacy |
+| [docs/COMMUNICATION.md](docs/COMMUNICATION.md) | Broker, topics, roles, connection life cycle, timings, sequence diagrams, what we worked around |
+| [docs/CONTRACT.md](docs/CONTRACT.md) | Exact MQTT messages between device and backend |
+| [docs/API.md](docs/API.md) | REST endpoints of the backend, fields and error codes |
+| [docs/USER_FLOW.md](docs/USER_FLOW.md) | Student and staff flows, booking state machine, timers, score, room states |
+| [docs/ROOM_CHECK.md](docs/ROOM_CHECK.md) | Room check after a booking: baseline, models, scoring, notifications |
+| [docs/MODELS.md](docs/MODELS.md) | Every model: on the device, room check, assistant |
+| [docs/DECISIONS.md](docs/DECISIONS.md) | Key decisions with context, options and consequences |
+| [docs/OPERATIONS.md](docs/OPERATIONS.md) | Configuration, tokens, demo preparation, logs, common problems |
+| [docs/FIRMWARE.md](docs/FIRMWARE.md) | Firmware of the ESP32-S3-EYE |
+| [docs/dev-notes/](docs/dev-notes/) | Vision review, network and broker tests in Velxio |
+
+## Limitations and next steps
+
+| Now | Next step |
+|---|---|
+| One real board (in a simulator), five simulated rooms | Real boards in real rooms |
+| flespi cloud broker, plain TCP (Velxio cannot do TLS) | Own Mosquitto with the same roles, TLS on port 8883 on real hardware |
+| No login, demo users | University SSO, adapter to the existing booking system |
+| Room check: forgotten items and mess | Planned: projector left on (fan hum from the microphone, bright screen), lights left on (frame brightness) |
+| The score only goes up and down | Planned: appeals, a lower booking limit after repeated no-shows |
+| Live state only | Planned: occupancy forecast from history |
+| Polling every 5 s | Push updates (WebSocket) |
+| Small items are hard to see in the 640x480 frame | A better camera angle, a second baseline per lighting condition |

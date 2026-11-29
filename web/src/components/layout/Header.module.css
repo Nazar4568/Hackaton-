@@ -37,12 +37,6 @@
   padding: 0 8px;
 }
 
-.left {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
 .burger {
   display: flex;
   padding: 8px;

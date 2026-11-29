@@ -19,17 +19,16 @@ export default function Header({ page, nav, unread, bellOpen, onBell, mobile, on
   if (mobile) {
     return (
       <header className={`${styles.header} ${styles.mobile}`}>
-        <div className={styles.left}>
-          <button type="button" className={styles.burger} aria-label="Menu" onClick={onMenu}>
-            <Icon name="menu" size={24} />
-          </button>
-          <a href={routeHref('map')} className={styles.logo} title="Campus Room Assistant" aria-label="Campus Room Assistant, go to map">
-            CRA
-          </a>
-        </div>
+        <a href={routeHref('map')} className={styles.logo} title="Campus Room Assistant" aria-label="Campus Room Assistant, go to map">
+          CRA
+        </a>
         <div className={styles.right}>
           <BellButton unread={unread} open={bellOpen} onClick={onBell} />
           <UserMenu compact />
+          {/* Right corner, where the thumb of a right-handed person is. */}
+          <button type="button" className={styles.burger} aria-label="Menu" onClick={onMenu}>
+            <Icon name="menu" size={24} />
+          </button>
         </div>
       </header>
     );

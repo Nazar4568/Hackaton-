@@ -1,87 +1,52 @@
-# Model proposals
+# Models
 
-The device is an ESP32-S3 with a camera and a microphone. It has no NPU, so we use ready models where they exist, simple image and signal processing where that is enough, and train only one model ourselves.
+| Task | Where | Model | Trained by us |
+|---|---|---|---|
+| People count | Device | ESP-DL `pedestrian_detect` (Pico S8 v1) | No |
+| Noise level | Device | RMS of the microphone signal, no ML | No |
+| Forgotten items and mess | Backend | YOLO26m, YOLO26l, YOLOE-26l with text prompts | No |
+| Room finder | External API | `openai/gpt-oss-120b` on Groq (or any OpenAI-compatible model) | No |
 
-## Required (base version)
+We train nothing. Ready models and simple signal processing solve each task, and every trained model would be a risk on demo day.
 
-| Task | Proposal | Trained by us |
+## People count on the device
+
+| Item | Value |
+|---|---|
+| Model | Espressif `pedestrian_detect`, Pico S8 v1, INT8, embedded in the firmware |
+| Input | 224x224 RGB, the centre crop of the 640x480 camera frame |
+| Output | Boxes after a score threshold of 0.7 and NMS 0.5. The count of boxes is `people` |
+| Velxio build | The emulator crashes on the optimised S3 SIMD kernels, so the firmware is built with portable scalar kernels (`VELXIO_SCALAR=ON`). A real board uses the native kernels |
+| Speed in Velxio | About 4.7 s per frame (scalar) |
+| Accuracy check | 3 people found on the reference photo, outputs equal to the CPU reference bit for bit |
+| Limits | Meant for standing or walking people. The centre crop sees only the middle of the frame |
+
+Details in [FIRMWARE.md](FIRMWARE.md).
+
+**Noise:** RMS of the I2S microphone once per second, turned into a relative dB value (not calibrated, good for comparing rooms). The backend turns it into a word: quiet below 40, loud from 55.
+
+## Room check on the backend
+
+| Model | Finds | Weights |
 |---|---|---|
-| People count | ESP-DL pedestrian detection on the device (tested in Velxio) | No, ready model |
-| Forgotten items and mess | YOLO26 m and l (COCO) plus YOLOE-26 with text prompts on the backend, compared with a clean baseline photo (see MESS_CHECK.md) | No, ready models |
-| Projector | Bright rectangle in frame + fan-hum band energy | No, no ML |
-| Noise level | RMS level | No, no ML |
+| YOLO26m (COCO) | laptop, cell phone, backpack, handbag, umbrella, book, bottle, cup | `yolo26m.pt` |
+| YOLO26l (COCO) | same classes, a second opinion | `yolo26l.pt` |
+| YOLOE-26l with text prompts | keys, wallet, phone charger, earbuds, student card, water bottle, jacket, glasses; paper cup, crumpled paper, food wrapper, paper sheets, plastic bag, food leftovers, can | `yoloe-26l-seg.pt` plus the text encoder `mobileclip2_b.ts` |
 
-## Optional (extended version, priority order)
+- All from the Ultralytics package, CPU only (PyTorch CPU build in Docker).
+- **Weights** (about 400 MB, `mobileclip2_b.ts` alone 242 MB) are downloaded by Ultralytics on the first start into the Docker volume `vision-weights` (`/app/weights`). The backend runs from that folder, so every download lands in the volume and survives container re-creation.
+- Load once at start, then about 1-3 s per check.
+- How they are combined: [ROOM_CHECK.md](ROOM_CHECK.md).
 
-| Task | Proposal | Trained by us |
-|---|---|---|
-| Chat assistant | Cloud LLM with tool calls | No |
-| Sound type | Edge Impulse audio classifier | Yes |
-| Lights | Frame brightness vs baseline | No, no ML |
-| Forecast | Statistics on the backend | No, no ML |
+## Room finder (LLM)
 
-## Why we train so little
+| Item | Value |
+|---|---|
+| Provider | Any OpenAI-compatible chat API. Default Groq, `LLM_BASE_URL=https://api.groq.com/openai/v1` |
+| Model | `openai/gpt-oss-120b` (`LLM_MODEL`). Local option: `qwen2.5:3b` in Ollama with `--profile local-llm` |
+| Settings | Temperature 0, JSON object reply, timeout 15 s |
+| System prompt | `backend/app/assistant/prompt.py`: the two room types and their rules (30 min slots, check-in), what each status means, rules (only rooms from the list, the whole requested time must be free, capacity at least the group size, smallest room that fits, quiet requests prefer quiet and bookable rooms, nothing fits: say what is closest, off-topic: say it only finds rooms, answer in the language of the question), and the JSON reply format with an example |
+| Context | Time in Europe/Vienna and every room: type, capacity, status, `freeUntil`, free ranges today, busy level and people for open rooms, noise word, offline flag. No people count for bookable rooms |
+| Validation | Unknown room ids are dropped, at most 3 rooms, name, status and `freeUntil` come from the backend. Invalid JSON: one retry, then `502`. A copied prompt example is replaced |
 
-Training needs recorded data, labelling and tuning, and every trained model is a risk that it won't work on the day of the demo. Where a ready model or simple processing solves the task, we use it. We train only where nothing ready exists. The only trained model (sound type) is optional, so the base version works even if training fails.
-
-## People count
-
-- **Model.** ESP-DL `pedestrian_detect`, model Pico S8 v1, input 224x224. Count the boxes.
-- **Tested in Velxio.** Scalar build, 3 people found on the reference photo, outputs equal to the CPU reference bit for bit, about 4.7 s per frame. A count every 10 s is enough for room state. A real board uses the hardware accelerated build.
-- **Still to test.** The model is meant for standing or walking people. Check that it counts people sitting at a table, with the webcam in Velxio.
-
-## Forgotten items
-
-- **Proposal.** YOLO26m (COCO) on the backend, on the photo from `run_check`. Photos come only a few times per hour, so CPU is enough (about 0.2 s per photo).
-- **Classes we use.** Laptop, cell phone, backpack, handbag, umbrella, book, bottle, cup.
-- **Output.** A box per item. The backend cuts out the item and sends only this crop to the booker.
-- **Not in COCO.** Chargers, keys, earbuds, wallets and student cards come from YOLOE-26 with text prompts. Anything both miss still shows up as an unexplained change on the desk for staff.
-
-## Untidy room
-
-See MESS_CHECK.md. Same pipeline as forgotten items, with YOLOE-26 text prompts for cups, papers and wrappers. Only objects that are new against the clean baseline count. Soft notification to the booker without rating change, cleaning notification to staff.
-
-## Projector
-
-- **Video.** Find a large bright rectangle in the frame (threshold plus contour). Plain image processing.
-- **Audio.** Energy in the frequency band of the projector fan hum compared to a quiet-room baseline (FFT). Plain signal processing.
-- **Decision.** Projector is "on" when both agree. This is our main example of confirming with two signals.
-- **Later.** The sound type classifier can take over the audio part.
-
-## Noise level
-
-- **Proposal.** RMS of the mic signal converted to a relative dB value, averaged over a few seconds.
-- **Note.** Without calibration this is relative, not exact dB. That is enough to compare rooms.
-
-## Lights
-
-- **Proposal.** Mean brightness of the frame compared to a lights-off baseline taken at setup.
-- **Note.** Daylight changes the result. Compare with the time of day or only check after dark in the demo.
-
-## Sound type
-
-- **Proposal.** Small audio classifier built in Edge Impulse (MFCC features and a small neural network), exported as a C++ library for ESP-IDF.
-- **Classes.** Silence, typing and paper, quiet talk, loud group, projector fan.
-- **Data.** We record samples ourselves, a few minutes per class, in real rooms.
-- **Alternative.** Rules on noise level and its variation over time. Weaker, but needs no training.
-
-## Forecast
-
-- **Proposal.** Average people count and noise per room, weekday and hour, computed on the backend. No ML needed.
-- **Data.** Generated history for the demo, clearly labelled as simulated.
-
-## Chat assistant
-
-- **Proposal.** Cloud LLM with tool calling. Tools call our backend API (list rooms, room status, forecast, create booking).
-- **Rule.** The assistant answers only from tool results and never invents rooms.
-
-## Hardware requirement
-
-ESP32-S3 with 8 MB PSRAM and 8 MB flash (ESP32-S3-EYE). The people detector leaves about 6.5 MB PSRAM free. Item and mess checks run on the backend, so the device needs nothing more.
-
-## Test first
-
-1. Pedestrian model on seated people.
-2. YOLO26m on our objects (laptop, phone, bottle) with Velxio frames (320x240 upscaled) and with real 640x480 photos.
-3. Mess check on test pairs: clean vs clean, clean vs untidy, clean vs moved chair.
-4. Projector fan hum visible in the spectrum from our mic.
+Measured on the same room state: 5 test questions ("quiet room for 4 now", "where can I sit right now?", "room for 6 at 15:00 for 1 hour", "room for 20 people now", "what is the weather?"), all correct, 0.6-1.8 s each. The local `qwen2.5:3b` on CPU took 6-60 s and got 3 of 5 wrong, see [DECISIONS.md](DECISIONS.md#16-assistant-through-an-openai-compatible-api-groq-not-a-local-model-by-default).

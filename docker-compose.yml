@@ -63,8 +63,9 @@ services:
       context: .
       dockerfile: web/Dockerfile
       args:
-        # The browser calls the backend directly, so this is the URL as seen from the browser.
-        VITE_API_URL: ${VITE_API_URL:-http://localhost:8000}
+        # Empty: the app calls /api on its own origin and nginx forwards it to the backend.
+        # Then phones in the same network only need http://<laptop IP>:5173.
+        VITE_API_URL: ${VITE_API_URL:-}
     ports:
       - "5173:80"
     depends_on:

@@ -28,6 +28,7 @@ services:
     env_file: .env
     environment:
       DATABASE_URL: postgresql+psycopg://campus:campus@db:5432/campus
+      OLLAMA_URL: http://ollama:11434
       PYTHONUNBUFFERED: "1"
     ports:
       - "8000:8000"
@@ -37,6 +38,23 @@ services:
     depends_on:
       db:
         condition: service_healthy
+
+  # Local model for the room finder assistant. CPU only. The model is pulled on the first start.
+  ollama:
+    image: ollama/ollama
+    environment:
+      ASSISTANT_MODEL: ${ASSISTANT_MODEL:-qwen2.5:3b}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        ollama serve &
+        until ollama list >/dev/null 2>&1; do sleep 1; done
+        ollama show "$$ASSISTANT_MODEL" >/dev/null 2>&1 || ollama pull "$$ASSISTANT_MODEL"
+        wait
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama-models:/root/.ollama
 
   web:
     build:
@@ -64,3 +82,4 @@ services:
 volumes:
   db-data:
   vision-weights:
+  ollama-models:

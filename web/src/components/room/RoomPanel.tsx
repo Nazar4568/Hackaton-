@@ -1,6 +1,8 @@
+import { useAssistant } from '../../hooks/useAssistant';
 import { useRoomsState } from '../../hooks/useRoomsState';
 import { LIVE_ROOMS } from '../../utils/floorplan';
 import type { RoomInfo } from '../../utils/rooms';
+import AssistantResults from '../assistant/AssistantResults';
 import EmptyState from '../common/EmptyState';
 import BookableRoomDetails from './BookableRoomDetails';
 import DeviceOfflineNote from './DeviceOfflineNote';
@@ -12,14 +14,20 @@ type Props = { room: RoomInfo | null; onClose: () => void };
 
 export default function RoomPanel({ room, onClose }: Props) {
   const { rooms, loaded } = useRoomsState();
+  const { hasResults, backToResults } = useAssistant();
   const state = room ? rooms[room.id] : undefined;
 
   return (
     <aside className={styles.panel} aria-label="Room details">
-      {!room ? (
-        <EmptyState text="Select a room to see details" />
-      ) : (
+      {!room && hasResults && <AssistantResults />}
+      {!room && !hasResults && <EmptyState text="Select a room on the map or ask for one." />}
+      {room && (
         <div className={styles.content} key={room.id}>
+          {hasResults && (
+            <button type="button" className={styles.back} onClick={backToResults}>
+              ← Back to results
+            </button>
+          )}
           <RoomPanelHeader room={room} live={LIVE_ROOMS.has(room.id)} onClose={onClose} />
           {loaded && state && !state.online && <DeviceOfflineNote />}
           {room.type === 'open' ? (

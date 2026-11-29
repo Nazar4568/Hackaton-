@@ -49,6 +49,18 @@ export type Booking = {
 
 export type Slot = { start: string; end: string; mine: boolean; bookingId?: number };
 
+export type AssistantRoom = {
+  roomId: string;
+  name: string;
+  reason: string;
+  /** Bookable: free, booked, in_use, checking, offline. Open: quiet, busy, full, offline. */
+  status: string;
+  /** ISO time when a free bookable room gets booked, null if free for the rest of the day. */
+  freeUntil: string | null;
+};
+
+export type AssistantAnswer = { answer: string; rooms: AssistantRoom[] };
+
 export type Notification = {
   id: number;
   audience: 'user' | 'staff';

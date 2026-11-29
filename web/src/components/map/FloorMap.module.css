@@ -55,6 +55,12 @@
   stroke-width: 3;
 }
 
+.highlighted .fill {
+  stroke: var(--accent);
+  stroke-width: 6;
+  animation: pulse 1.6s ease-in-out infinite;
+}
+
 .dashed .fill {
   stroke: var(--text-muted);
   stroke-width: 2.5;

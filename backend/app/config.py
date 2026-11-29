@@ -58,6 +58,15 @@ class Settings(BaseSettings):
     # Times on the device screen are shown in this zone.
     display_tz: str = "Europe/Vienna"
 
+    # Room finder assistant: a local model in Ollama.
+    assistant_enabled: bool = True
+    ollama_url: str = "http://localhost:11434"
+    assistant_model: str = "qwen2.5:3b"
+    assistant_timeout_s: float = 30
+    # Relative noise in dB from the device, turned into a word for the assistant.
+    noise_quiet_below: float = 40
+    noise_loud_from: float = 55
+
     # Reliability score: start value, upper limit and the change per booking outcome.
     score_start: int = 100
     score_max: int = 100

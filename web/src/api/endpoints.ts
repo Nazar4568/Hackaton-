@@ -1,6 +1,6 @@
 // One function per backend endpoint used by the web app.
 import { request } from './client';
-import type { Booking, Notification, RoomDetails, RoomState, Slot, User } from './types';
+import type { AssistantAnswer, Booking, Notification, RoomDetails, RoomState, Slot, User } from './types';
 
 export const api = {
   health: () => request<{ ok: boolean; demoMode: boolean }>('GET', '/api/health'),
@@ -27,4 +27,6 @@ export const api = {
   markRead: (id: number) => request<Notification>('POST', `/api/notifications/${id}/read`),
 
   demoReset: () => request<{ ok: boolean }>('POST', '/api/demo/reset'),
+
+  assistant: (query: string) => request<AssistantAnswer>('POST', '/api/assistant', { query }),
 };

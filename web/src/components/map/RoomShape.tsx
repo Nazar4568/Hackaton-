@@ -9,13 +9,14 @@ type Props = {
   room: RoomInfo;
   look: RoomLook;
   selected: boolean;
+  highlighted: boolean;
   onSelect: (roomId: string) => void;
 };
 
 const CALENDAR =
   'M4 6.5A1.5 1.5 0 0 1 5.5 5h13A1.5 1.5 0 0 1 20 6.5v12a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5ZM4 10h16M8 3v4M16 3v4';
 
-export default function RoomShape({ shape, room, look, selected, onSelect }: Props) {
+export default function RoomShape({ shape, room, look, selected, highlighted, onSelect }: Props) {
   const box = bbox(shape.polygon);
   const [lx, ly] = shape.label;
   const onKey = (e: KeyboardEvent) => {
@@ -24,7 +25,7 @@ export default function RoomShape({ shape, room, look, selected, onSelect }: Pro
       onSelect(room.id);
     }
   };
-  const classes = [styles.room, look.pulse ? styles.pulse : '', look.dashed ? styles.dashed : '', selected ? styles.selected : '']
+  const classes = [styles.room, look.pulse ? styles.pulse : '', look.dashed ? styles.dashed : '', selected ? styles.selected : '', highlighted ? styles.highlighted : '']
     .filter(Boolean)
     .join(' ');
 

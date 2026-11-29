@@ -17,6 +17,9 @@ const MESSAGES: Record<string, string> = {
   offline: 'The room device is offline. Try again when it is back.',
   demo_only: 'Demo reset is only available in demo mode.',
   no_image: 'The picture is not available.',
+  assistant_unavailable: 'The assistant is not available right now. Use the map to find a room.',
+  assistant_timeout: 'The assistant took too long. Try a shorter question.',
+  assistant_bad_answer: 'Sorry, try to ask in other words.',
 };
 
 export function errorMessage(e: unknown): string {

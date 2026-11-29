@@ -1,5 +1,6 @@
 """Backend entry point: uvicorn app.main:app"""
 import logging
+import threading
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException
@@ -7,7 +8,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api import bookings, demo, notifications, rooms, users
+from app.api import assistant, bookings, demo, notifications, rooms, users
+from app.assistant.service import warm_up
 from app.config import get_settings
 from app.db.init import init_db
 from app.domain import checks, lifecycle
@@ -24,6 +26,7 @@ async def lifespan(app: FastAPI):
     if get_settings().mqtt_enabled:
         mqtt_client.start()
     lifecycle.start()
+    threading.Thread(target=warm_up, name="assistant-warm-up", daemon=True).start()
     yield
     lifecycle.stop()
     mqtt_client.stop()
@@ -61,3 +64,4 @@ app.include_router(rooms.router)
 app.include_router(bookings.router)
 app.include_router(notifications.router)
 app.include_router(demo.router)
+app.include_router(assistant.router)

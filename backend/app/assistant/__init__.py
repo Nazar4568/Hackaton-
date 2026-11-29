@@ -1,1 +1,1 @@
-"""Chat assistant (docs/API.md, section 9). Not started yet."""
+"""Room finder assistant (context/API.md, section 9). A local model in Ollama suggests rooms."""

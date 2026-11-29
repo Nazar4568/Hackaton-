@@ -12,10 +12,11 @@ type Props = {
   floorId: string;
   rooms: Record<string, RoomState>;
   selectedRoomId: string | null;
+  highlighted: Set<string>;
   onSelect: (roomId: string) => void;
 };
 
-export default function FloorMap({ floorId, rooms, selectedRoomId, onSelect }: Props) {
+export default function FloorMap({ floorId, rooms, selectedRoomId, highlighted, onSelect }: Props) {
   const plan = floorPlan(floorId);
   if (!plan) return null;
   const [x, y, w, h] = plan.viewBox;
@@ -38,6 +39,7 @@ export default function FloorMap({ floorId, rooms, selectedRoomId, onSelect }: P
                   room={room}
                   look={roomLook(room, rooms[shape.roomId])}
                   selected={shape.roomId === selectedRoomId}
+                  highlighted={highlighted.has(shape.roomId)}
                   onSelect={onSelect}
                 />
               );

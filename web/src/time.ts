@@ -3,6 +3,8 @@
 export const SLOT_MIN = 30;
 export const MAX_BOOKING_MIN = 240;
 export const HORIZON_DAYS = 14;
+// Less than this left in the running slot: suggest booking the next slot too (same as the no-show window).
+export const SHORT_SLOT_HINT_MIN = 15;
 
 export function hhmm(iso: string | Date): string {
   return new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });

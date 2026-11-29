@@ -22,5 +22,5 @@ One page without styles:
 
 - user switcher in the header (sends `X-User-Id`, remembered in the browser, `?user=u-anna` in the URL picks one);
 - table of rooms per floor (online, status, people or occupied, noise), polled every 5 s;
-- booking form: room, day, start slot, duration. Taken slots are shown and can not be picked;
+- booking form: room, day, start slot, duration. Taken slots are shown and can not be picked. If less than 15 min are left in the running slot, the form offers to book until the end of the next slot ("Only 10 min left in this slot. Book until 15:00?");
 - my bookings with Cancel (before start), Extend +30 min and I am leaving now (while it runs). Loaded on user change and after every action.

@@ -113,9 +113,14 @@ Stored in their own table with `roomId`. The database refuses overlapping bookin
 {
   "id": 42, "roomId": "a-2-14", "userId": "u-anna",
   "start": "2026-11-28T16:00:00Z", "end": "2026-11-28T17:00:00Z",
-  "state": "active", "checkInAt": "2026-11-28T16:04:00Z", "endedAt": null, "outcome": null
+  "state": "active", "checkInAt": "2026-11-28T16:04:00Z", "endedAt": null, "outcome": null,
+  "checkStatus": null, "scoreDelta": null
 }
 ```
+
+`scoreDelta` is how many reliability points this booking changed (`2`, `-5`, `-15`, `0` at the cap), `null` while it has no outcome or when the outcome did not count (a booking too short for the no-show window, an offline device).
+
+`checkStatus` is the room check after the booking: `null` (not needed yet, or never, for example after a no-show), `pending` (waiting for the room to be empty), `running` (photo requested or in the models), `done`, `skipped` (the next booking was already in the room), `error` (no photo after 3 tries, or the check failed). `error` and `skipped` do not change the reliability score.
 
 | `state` | Meaning |
 |---|---|
@@ -129,7 +134,8 @@ Stored in their own table with `roomId`. The database refuses overlapping bookin
 
 | Endpoint | Body | Result |
 |---|---|---|
-| `GET /api/bookings?mine=true` | | `{ "bookings": [ ... ] }`, my bookings, newest first |
+| `GET /api/bookings?mine=true` | | `{ "bookings": [ ... ] }`, my current bookings, soonest first: scheduled and active ones, plus ones whose room check is not over or that ended in the last 10 min (so the app can show how the booking ended) |
+| `GET /api/bookings?mine=true&past=true` | | My finished bookings (`completed`, `no_show`, `cancelled`), newest first, with `outcome` and `scoreDelta`. For the history in the profile |
 | `POST /api/bookings` | `{ "roomId": "a-2-14", "start": "...", "end": "..." }` | `201` with the booking. `409 slot_taken` if taken, `400 bad_slot` if not on the 30 min grid, longer than 240 min, already over, more than 14 days ahead, or the room is not bookable |
 | `DELETE /api/bookings/:id` | | Cancel before `start`. `200` with the booking in state `cancelled`. `409 already_started` if already active |
 | `POST /api/bookings/:id/end` | | "I am leaving now". Ends the booking with `outcome: on_time`. `409 not_active` if the booking is not active. The room check starts later, when the room has been empty for 60 s |
@@ -234,11 +240,35 @@ Not built yet:
 | `GET /api/health` | `{ "ok": true, "demoMode": true }`. The web app shows the reset button only when `demoMode` is true |
 | `POST /api/demo/reset` | Only with `DEMO_MODE=true`, else `403 demo_only`. Deletes all bookings, room checks, notifications and score changes, sets every score back to 100. Clean baselines, rooms, users and telemetry stay. The device screens are sent again |
 
-## 9. Chat assistant
+## 9. Room finder assistant
 
-`POST /api/assistant/chat` with `{ "messages": [ { "role": "user", "content": "Is there a quiet room free now?" } ] }`.
-Returns `{ "reply": "...", "rooms": ["a-2-14"] }`. `rooms` lets the web app highlight rooms on the map.
-The LLM key stays on the backend. The assistant uses the endpoints above as its tools, with the `X-User-Id` of the caller.
+A person asks for a room in their own words, the assistant suggests 1-3 rooms. The model is any OpenAI-compatible chat API set in `.env`: `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY`. Default is Groq (`https://api.groq.com/openai/v1`, `openai/gpt-oss-120b`). A local Ollama works through the same client (`http://ollama:11434/v1`, docker compose profile `local-llm`). The key stays on the backend.
+
+`POST /api/assistant` with `{ "query": "quiet room for 4 at 15:00 for an hour" }` (1-500 characters). No `X-User-Id` needed.
+
+```json
+{
+  "answer": "A 2.15 is free and quiet right now.",
+  "rooms": [
+    { "roomId": "a-2-15", "name": "A 2.15", "reason": "Free now, quiet, fits 4", "status": "free", "freeUntil": "2026-11-29T15:00:00Z" }
+  ]
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `answer` | One or two short sentences from the model, in the language of the question |
+| `rooms` | At most 3, best first. Only rooms that exist. Can be empty |
+| `reason` | From the model, why the room fits |
+| `name`, `status`, `freeUntil` | From the backend, never from the model. `status` for bookable rooms is `free`, `booked`, `in_use`, `checking` or `offline`, for open rooms `quiet`, `busy`, `full` or `offline`. `freeUntil` is set for a free bookable room that has a later booking today, `null` means free for the rest of the day |
+
+The model gets the current time in Europe/Vienna and every room: id, name, type, capacity, status, `freeUntil`, free time today as ranges (`"09:00-12:30"`) for bookable rooms, `busy` and people count for open rooms, noise as a word, offline flag. The exact people count of bookable rooms is never sent. The reply is asked as a JSON object (`response_format`), providers without it are parsed the same way. The backend drops unknown room ids, keeps at most 3, and replaces `answer` if the model copied the example from the prompt.
+
+| Error | When |
+|---|---|
+| `400 bad_request` | `query` missing, empty or longer than 500 characters |
+| `502 assistant_bad_answer` | The model returned invalid JSON twice |
+| `503 assistant_unavailable` | The provider is rate limited (429), did not answer within `ASSISTANT_TIMEOUT_S` (15 s), can not be reached, rejects the key or model, or `ASSISTANT_ENABLED=false` |
 
 ## 10. Changing the API
 

@@ -16,11 +16,20 @@ npm run dev            # http://localhost:5173
 
 In Docker: `docker compose up web` from the repo root. Then the app is on http://localhost:5173.
 
+## Structure
+
+| Folder | What |
+|---|---|
+| `src/api/` | HTTP client, one function per endpoint, response types |
+| `src/context/` | Shared data (one 5 s poll of rooms, my bookings, notifications), map state, toasts |
+| `src/hooks/` | Data and logic for components (bookings, slots, baseline, assistant, active booking strip) |
+| `src/components/` | Presentational components by area: layout, map, room, booking, assistant, notifications, profile, staff, common |
+| `src/pages/` | Map, My bookings, Profile, Needs attention |
+| `src/utils/` | Time, formatting, error texts, room state colours, floor plans |
+| `src/styles/tokens.css` | All colours and sizes |
+
+Pages: `#/map` (and `#/map/<roomId>` for a selected room), `#/bookings`, `#/profile`, `#/attention` (staff). `?user=u-anna` in the URL picks the demo user.
+
 ## Status
 
-One page without styles:
-
-- user switcher in the header (sends `X-User-Id`, remembered in the browser, `?user=u-anna` in the URL picks one);
-- table of rooms per floor (online, status, people or occupied, noise), polled every 5 s;
-- booking form: room, day, start slot, duration. Taken slots are shown and can not be picked. If less than 15 min are left in the running slot, the form offers to book until the end of the next slot ("Only 10 min left in this slot. Book until 15:00?");
-- my bookings with Cancel (before start), Extend +30 min and I am leaving now (while it runs). Loaded on user change and after every action.
+Done: map, room panel with booking, room finder, active booking strip, My bookings, notifications, profile, staff view, mobile layout (up to 768 px).

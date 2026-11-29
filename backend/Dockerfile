@@ -14,9 +14,13 @@ RUN mkdir app && touch app/__init__.py && \
       pip install --no-cache-dir .; \
     fi && \
     pip uninstall -y campus-backend && rm -rf app build *.egg-info
-# The code runs from /app (uvicorn imports app.main from the working directory).
+# The code lives in /app, uvicorn imports it with --app-dir.
 COPY backend/app ./app
 COPY shared /shared
 ENV ROOMS_FILE=/shared/rooms.json
+# Ultralytics downloads extra assets (for example the YOLOE text encoder mobileclip2_b.ts) into the
+# working directory. Running from the weights volume keeps them across container re-creation.
+RUN mkdir -p /app/weights
+WORKDIR /app/weights
 EXPOSE 8000
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "app.main:app", "--app-dir", "/app", "--host", "0.0.0.0", "--port", "8000"]

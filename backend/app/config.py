@@ -58,6 +58,16 @@ class Settings(BaseSettings):
     # Times on the device screen are shown in this zone.
     display_tz: str = "Europe/Vienna"
 
+    # Room finder assistant: any OpenAI-compatible chat API (Groq by default, or Ollama at http://ollama:11434/v1).
+    assistant_enabled: bool = True
+    llm_base_url: str = "https://api.groq.com/openai/v1"
+    llm_model: str = "openai/gpt-oss-120b"
+    llm_api_key: str = ""
+    assistant_timeout_s: float = 15
+    # Relative noise in dB from the device, turned into a word for the assistant.
+    noise_quiet_below: float = 40
+    noise_loud_from: float = 55
+
     # Reliability score: start value, upper limit and the change per booking outcome.
     score_start: int = 100
     score_max: int = 100
@@ -73,6 +83,8 @@ class Settings(BaseSettings):
     calendar_max_days: int = 14
     # One extension adds this many minutes to the end of an active booking.
     extend_minutes: int = 30
+    # My current bookings also list bookings that ended this recently, so the app can show the check result.
+    bookings_recent_s: int = 600
 
     @model_validator(mode="after")
     def _demo_timers(self) -> "Settings":

@@ -1,0 +1,55 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 24px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.badge {
+  padding: 2px 10px;
+  border-radius: 12px;
+  background: var(--state-in-use);
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.room {
+  font-size: 26px;
+}
+
+.time {
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.in,
+.waiting {
+  align-self: flex-start;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+}
+
+.in {
+  background: var(--state-free);
+}
+
+.waiting {
+  background: var(--state-booked);
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 6px;
+}

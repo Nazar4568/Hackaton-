@@ -38,6 +38,26 @@ services:
       db:
         condition: service_healthy
 
+  # Optional local model for the room finder assistant, off by default (the image is about 8.5 GB).
+  # Start with: docker compose --profile local-llm up -d, then set in .env
+  # LLM_BASE_URL=http://ollama:11434/v1 and LLM_MODEL=qwen2.5:3b (empty LLM_API_KEY).
+  ollama:
+    image: ollama/ollama
+    profiles: ["local-llm"]
+    environment:
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:3b}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        ollama serve &
+        until ollama list >/dev/null 2>&1; do sleep 1; done
+        ollama show "$$OLLAMA_MODEL" >/dev/null 2>&1 || ollama pull "$$OLLAMA_MODEL"
+        wait
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama-models:/root/.ollama
+
   web:
     build:
       context: .
@@ -64,3 +84,4 @@ services:
 volumes:
   db-data:
   vision-weights:
+  ollama-models:

@@ -1,0 +1,39 @@
+.page {
+  display: grid;
+  grid-template-columns: 1fr var(--panel-w);
+  height: 100%;
+}
+
+.mapArea {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.floorBar {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 16px 16px 0;
+}
+
+@media (max-width: 768px) {
+  .page {
+    grid-template-columns: 1fr;
+  }
+
+  .floorBar {
+    padding: 10px 10px 0;
+  }
+}
+
+.map {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: 12px 16px 16px;
+}

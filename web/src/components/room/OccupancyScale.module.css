@@ -1,0 +1,19 @@
+.scale {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.step {
+  padding: 10px 6px;
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-weight: 600;
+  text-align: center;
+  opacity: 0.45;
+}
+
+.on {
+  box-shadow: inset 0 0 0 3px var(--text);
+  opacity: 1;
+}

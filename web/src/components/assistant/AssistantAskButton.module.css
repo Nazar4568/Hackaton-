@@ -1,0 +1,17 @@
+.fab {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  z-index: 15;
+  min-width: 72px;
+  height: 56px;
+  padding: 0 22px;
+  border: none;
+  border-radius: 28px;
+  background: var(--accent);
+  box-shadow: var(--shadow-lg);
+  color: var(--on-accent);
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+}

@@ -1,0 +1,56 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 24px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.room {
+  font-size: 22px;
+}
+
+.tag {
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.mess {
+  background: var(--state-in-use);
+}
+
+.baseline {
+  background: var(--state-booked);
+}
+
+.time {
+  margin-left: auto;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.meta {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.meta b {
+  color: var(--text);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}

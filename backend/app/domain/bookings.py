@@ -5,12 +5,12 @@ slot is detected by catching that error, not by checking first.
 """
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
-from app.db.models import Booking, Room, User
+from app.db.models import Booking, ReliabilityEvent, Room, User
 from app.domain.errors import ApiError
 from app.domain.reliability import set_outcome
 from app.domain.time import iso, now
@@ -21,13 +21,34 @@ OVERLAP_CONSTRAINT = "bookings_no_overlap"
 EXCLUSION_VIOLATION = "23P01"
 
 
-def to_json(b: Booking) -> dict:
+FINISHED = ("completed", "no_show", "cancelled")
+
+
+def to_json(b: Booking, score_delta: int | None = None) -> dict:
+    """score_delta: reliability points this booking changed, null while the outcome is not set."""
     return {
         "id": b.id, "roomId": b.room_id, "userId": b.user_id,
         "start": iso(b.start), "end": iso(b.end), "state": b.state,
         "checkInAt": iso(b.check_in_at), "endedAt": iso(b.ended_at), "outcome": b.outcome,
         "checkStatus": b.check_status,
+        "scoreDelta": score_delta,
     }
+
+
+def score_deltas(db: Session, booking_ids: list[int]) -> dict[int, int]:
+    if not booking_ids:
+        return {}
+    rows = db.execute(select(ReliabilityEvent.booking_id, ReliabilityEvent.delta).where(ReliabilityEvent.booking_id.in_(booking_ids)))
+    return {booking_id: delta for booking_id, delta in rows}
+
+
+def to_json_list(db: Session, bookings: list[Booking]) -> list[dict]:
+    deltas = score_deltas(db, [b.id for b in bookings])
+    return [to_json(b, deltas.get(b.id)) for b in bookings]
+
+
+def to_json_one(db: Session, b: Booking) -> dict:
+    return to_json(b, score_deltas(db, [b.id]).get(b.id))
 
 
 def slot_json(b: Booking, user: User | None) -> dict:
@@ -114,8 +135,20 @@ def _own(db: Session, user: User, booking_id: int) -> Booking:
     return b
 
 
-def mine(db: Session, user: User) -> list[Booking]:
-    return list(db.scalars(select(Booking).where(Booking.user_id == user.id).order_by(Booking.start.desc(), Booking.id.desc())))
+def mine(db: Session, user: User, past: bool = False) -> list[Booking]:
+    """Current: running and upcoming bookings, plus ones whose room check is not over or that ended
+    a few minutes ago, soonest first. Past: finished bookings, newest first."""
+    q = select(Booking).where(Booking.user_id == user.id)
+    if past:
+        q = q.where(Booking.state.in_(FINISHED)).order_by(Booking.start.desc(), Booking.id.desc())
+    else:
+        recent = now() - timedelta(seconds=get_settings().bookings_recent_s)
+        q = q.where(or_(
+            Booking.state.in_(HOLDING),
+            Booking.check_status.in_(["pending", "running"]),
+            Booking.ended_at >= recent,
+        )).order_by(Booking.start, Booking.id)
+    return list(db.scalars(q))
 
 
 def cancel(db: Session, user: User, booking_id: int) -> Booking:

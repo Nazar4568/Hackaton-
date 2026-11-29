@@ -114,9 +114,11 @@ Stored in their own table with `roomId`. The database refuses overlapping bookin
   "id": 42, "roomId": "a-2-14", "userId": "u-anna",
   "start": "2026-11-28T16:00:00Z", "end": "2026-11-28T17:00:00Z",
   "state": "active", "checkInAt": "2026-11-28T16:04:00Z", "endedAt": null, "outcome": null,
-  "checkStatus": null
+  "checkStatus": null, "scoreDelta": null
 }
 ```
+
+`scoreDelta` is how many reliability points this booking changed (`2`, `-5`, `-15`, `0` at the cap), `null` while it has no outcome or when the outcome did not count (a booking too short for the no-show window, an offline device).
 
 `checkStatus` is the room check after the booking: `null` (not needed yet, or never, for example after a no-show), `pending` (waiting for the room to be empty), `running` (photo requested or in the models), `done`, `skipped` (the next booking was already in the room), `error` (no photo after 3 tries, or the check failed). `error` and `skipped` do not change the reliability score.
 
@@ -132,7 +134,8 @@ Stored in their own table with `roomId`. The database refuses overlapping bookin
 
 | Endpoint | Body | Result |
 |---|---|---|
-| `GET /api/bookings?mine=true` | | `{ "bookings": [ ... ] }`, my bookings, newest first |
+| `GET /api/bookings?mine=true` | | `{ "bookings": [ ... ] }`, my current bookings, soonest first: scheduled and active ones, plus ones whose room check is not over or that ended in the last 10 min (so the app can show how the booking ended) |
+| `GET /api/bookings?mine=true&past=true` | | My finished bookings (`completed`, `no_show`, `cancelled`), newest first, with `outcome` and `scoreDelta`. For the history in the profile |
 | `POST /api/bookings` | `{ "roomId": "a-2-14", "start": "...", "end": "..." }` | `201` with the booking. `409 slot_taken` if taken, `400 bad_slot` if not on the 30 min grid, longer than 240 min, already over, more than 14 days ahead, or the room is not bookable |
 | `DELETE /api/bookings/:id` | | Cancel before `start`. `200` with the booking in state `cancelled`. `409 already_started` if already active |
 | `POST /api/bookings/:id/end` | | "I am leaving now". Ends the booking with `outcome: on_time`. `409 not_active` if the booking is not active. The room check starts later, when the room has been empty for 60 s |

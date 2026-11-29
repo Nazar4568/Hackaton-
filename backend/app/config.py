@@ -82,6 +82,8 @@ class Settings(BaseSettings):
     calendar_max_days: int = 14
     # One extension adds this many minutes to the end of an active booking.
     extend_minutes: int = 30
+    # My current bookings also list bookings that ended this recently, so the app can show the check result.
+    bookings_recent_s: int = 600
 
     @model_validator(mode="after")
     def _demo_timers(self) -> "Settings":

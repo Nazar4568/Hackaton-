@@ -5,8 +5,8 @@
   --surface: #fff8f2;
   --surface-sunk: #f5e9df;
   --text: #3b2f2a;
-  --text-muted: #8c7b70;
-  --accent: #e08e6d;
+  --text-muted: #6f6058;
+  --accent: #b5583d;
   --on-accent: #ffffff;
   --danger: #d9534f;
   --on-danger: #ffffff;
@@ -38,7 +38,7 @@
   --shadow-sm: 0 1px 3px rgba(59, 47, 42, 0.08);
   --shadow: 0 4px 16px rgba(59, 47, 42, 0.08);
   --shadow-lg: 0 12px 32px rgba(59, 47, 42, 0.14);
-  --focus: 0 0 0 3px rgba(224, 142, 109, 0.55);
+  --focus: 0 0 0 3px rgba(181, 88, 61, 0.5);
 
   /* Layout */
   --header-h: 56px;

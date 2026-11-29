@@ -1,4 +1,6 @@
-# Vision module review (28 Nov, 19:30)
+# Vision module review (28 Nov)
+
+Review made when the vision module was first merged. All fixes below are done in the code now. Current behaviour: [ROOM_CHECK.md](../ROOM_CHECK.md).
 
 Module `backend/app/vision` as delivered. Checked by reading the code, running the unit tests and running the real models on CPU.
 
@@ -6,7 +8,7 @@ Module `backend/app/vision` as delivered. Checked by reading the code, running t
 
 - Interface as agreed: `load_models`, `analyze_baseline`, `run_check`, all synchronous, no threads, DB or MQTT inside.
 - `run_check` runs the models on the after photo only and compares with the stored `BaselineResult`. Baseline boxes are scaled if sizes differ.
-- Merge, baseline filter, image difference, `messScore`, item crops and the annotated photo follow MESS_CHECK.md.
+- Merge, baseline filter, image difference, `messScore`, item crops and the annotated photo follow the room check spec.
 - 9 unit tests pass.
 - Real run on CPU (Ultralytics 8.4.220): first `load_models()` 14 s including downloads, `analyze_baseline` 2.7 s, `run_check` 2.4 s. The same photo against itself gives no findings. A changed region shows up in `unexplained`.
 

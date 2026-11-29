@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from app.config import get_settings
 from app.db.models import Booking, Room, User
 from app.domain.errors import ApiError
+from app.domain.reliability import set_outcome
 from app.domain.time import iso, now
 
 # States that hold a slot. Same list as in the database constraint.
@@ -133,7 +134,8 @@ def end(db: Session, user: User, booking_id: int) -> Booking:
     t = now()
     if not is_running(b, t):
         raise ApiError(409, "not_active", "Only an active booking can be ended")
-    b.state, b.ended_at, b.outcome, b.check_status = "completed", t, "on_time", "pending"
+    b.state, b.ended_at, b.check_status = "completed", t, "pending"
+    set_outcome(db, b, "on_time")
     db.commit()
     return b
 

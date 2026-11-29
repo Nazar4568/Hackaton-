@@ -58,6 +58,14 @@ class Settings(BaseSettings):
     # Times on the device screen are shown in this zone.
     display_tz: str = "Europe/Copenhagen"
 
+    # Reliability score: start value, upper limit and the change per booking outcome.
+    score_start: int = 100
+    score_max: int = 100
+    score_on_time: int = 2
+    score_left_early: int = -5
+    score_overstay: int = -5
+    score_no_show: int = -15
+
     # Bookings: slot grid, longest booking, how far ahead, longest calendar range.
     slot_minutes: int = 30
     booking_max_minutes: int = 240

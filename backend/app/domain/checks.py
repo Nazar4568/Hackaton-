@@ -20,6 +20,7 @@ from app import vision
 from app.config import get_settings
 from app.db.models import Baseline, Booking, Notification, Room, RoomCheck
 from app.db.session import session_scope
+from app.domain.reliability import lost_points, penalty_note
 from app.domain.time import now
 
 log = logging.getLogger(__name__)
@@ -202,11 +203,17 @@ def _notify_after_check(db, check: RoomCheck, result: "vision.CheckResult") -> N
     room = check.room_id
     name = _room_name(db, room)
     if booking is not None:
+        # The booking outcome is set before the check starts, so its score change is known here.
+        lost = lost_points(db, booking.id)
         for item in result.items:
+            data = {"label": item.label}
+            text = f"Looks like a {item.label} was left in {name}."
+            if lost:
+                data["delta"] = lost[0]
+                text += penalty_note(*lost)
             db.add(Notification(
                 audience="user", user_id=booking.user_id, type="item_left", room_id=room, booking_id=booking.id,
-                text=f"Looks like a {item.label} was left in {name}",
-                data={"label": item.label}, image=base64.b64decode(item.crop) if item.crop else None, created_at=now(),
+                text=text, data=data, image=base64.b64decode(item.crop) if item.crop else None, created_at=now(),
             ))
         if result.untidy and result.mess:
             db.add(Notification(

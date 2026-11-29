@@ -32,11 +32,29 @@ export default function App() {
 
   const isStaff = users.find((u) => u.id === userId)?.role === 'staff';
   // Changes only when one of my bookings changes, so the form does not reload taken slots on every poll.
-  const bookingsKey = myBookings.map((x) => `${x.id}:${x.state}:${x.end}`).join(',');
+  const bookingsKey = myBookings.map((x) => `${x.id}:${x.state}:${x.end}:${x.outcome}`).join(',');
+  const [demoMode, setDemoMode] = useState(false);
 
   useEffect(() => {
+    api.health().then((h) => setDemoMode(h.demoMode), () => {});
+  }, []);
+
+  // Scores change only when a booking gets its outcome, so users are reloaded on booking changes.
+  const loadUsers = useCallback(() => {
     api.users().then(setUsers, () => {});
   }, []);
+  useEffect(loadUsers, [loadUsers, bookingsKey]);
+
+  const resetDemo = async () => {
+    try {
+      await api.demoReset();
+      setRoomMessage('Demo reset: no bookings, checks or notifications, scores back to the start.');
+    } catch (e) {
+      setRoomMessage(`Demo reset: ${errorText(e)}`);
+    }
+    loadUsers();
+    poll();
+  };
 
   const changeUser = (id: string | null) => {
     setCurrentUser(id);
@@ -85,7 +103,13 @@ export default function App() {
     <main>
       <header>
         <h1>Smart Campus Room Assistant</h1>
-        <UserSwitch userId={userId} onChange={changeUser} />
+        <UserSwitch users={users} userId={userId} onChange={changeUser} />
+        {demoMode && (
+          <>
+            {' '}
+            <button onClick={resetDemo}>Reset demo</button>
+          </>
+        )}
         <p>{error ? `Error: ${error}` : `Updated ${polledAt.toLocaleTimeString()}`}</p>
       </header>
 

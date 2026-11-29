@@ -45,7 +45,9 @@ Tests need the Postgres from docker compose and are skipped without it. They use
 - Vision queue: baseline and check tasks, notifications to the booker and staff
 - Lifecycle loop (`app/domain/lifecycle.py`) and `run_check` resend. Timers in `app/config.py`, `DEMO_MODE=true` makes them short
 - `GET /api/notifications`, `POST /api/notifications/:id/read`, `GET /api/notifications/:id/image`
+- Reliability score per user (`app/domain/reliability.py`), in `GET /api/users`
+- `POST /api/demo/reset` with `DEMO_MODE=true`
 
 ## Next
 
-- Reliability score, forecast, chat assistant
+- Reliability history and appeals, forecast, chat assistant

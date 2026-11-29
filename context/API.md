@@ -242,7 +242,7 @@ Not built yet:
 
 ## 9. Room finder assistant
 
-A person asks for a room in their own words, the assistant suggests 1-3 rooms. The model runs locally in Ollama (service `ollama` in docker compose, model from `ASSISTANT_MODEL`, default `qwen2.5:3b`), no external API.
+A person asks for a room in their own words, the assistant suggests 1-3 rooms. The model is any OpenAI-compatible chat API set in `.env`: `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY`. Default is Groq (`https://api.groq.com/openai/v1`, `openai/gpt-oss-120b`). A local Ollama works through the same client (`http://ollama:11434/v1`, docker compose profile `local-llm`). The key stays on the backend.
 
 `POST /api/assistant` with `{ "query": "quiet room for 4 at 15:00 for an hour" }` (1-500 characters). No `X-User-Id` needed.
 
@@ -262,14 +262,13 @@ A person asks for a room in their own words, the assistant suggests 1-3 rooms. T
 | `reason` | From the model, why the room fits |
 | `name`, `status`, `freeUntil` | From the backend, never from the model. `status` for bookable rooms is `free`, `booked`, `in_use`, `checking` or `offline`, for open rooms `quiet`, `busy`, `full` or `offline`. `freeUntil` is set for a free bookable room that has a later booking today, `null` means free for the rest of the day |
 
-The model gets the current time in Europe/Vienna and every room: id, name, type, capacity, status, `freeUntil`, free time today as ranges (`"09:00-12:30"`) for bookable rooms, `busy` and people count for open rooms, noise as a word, offline flag. The exact people count of bookable rooms is never sent. The backend drops unknown room ids, keeps at most 3, and replaces `answer` with a neutral sentence if it names a room that is not in `rooms`.
+The model gets the current time in Europe/Vienna and every room: id, name, type, capacity, status, `freeUntil`, free time today as ranges (`"09:00-12:30"`) for bookable rooms, `busy` and people count for open rooms, noise as a word, offline flag. The exact people count of bookable rooms is never sent. The reply is asked as a JSON object (`response_format`), providers without it are parsed the same way. The backend drops unknown room ids, keeps at most 3, and replaces `answer` if the model copied the example from the prompt.
 
 | Error | When |
 |---|---|
 | `400 bad_request` | `query` missing, empty or longer than 500 characters |
 | `502 assistant_bad_answer` | The model returned invalid JSON twice |
-| `503 assistant_unavailable` | Ollama can not be reached, the model is not pulled yet, or `ASSISTANT_ENABLED=false` |
-| `504 assistant_timeout` | No answer within `ASSISTANT_TIMEOUT_S` (30 s) |
+| `503 assistant_unavailable` | The provider is rate limited (429), did not answer within `ASSISTANT_TIMEOUT_S` (15 s), can not be reached, rejects the key or model, or `ASSISTANT_ENABLED=false` |
 
 ## 10. Changing the API
 

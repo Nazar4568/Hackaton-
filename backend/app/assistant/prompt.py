@@ -23,40 +23,13 @@ Rules:
 - If the question is not about finding a room, say that you can only help to find a room.
 - Answer in the language of the question. Keep it short and friendly.
 
-Reply with JSON only, no other text:
-{"answer": "one or two short sentences", "rooms": [{"roomId": "id from the list", "reason": "why it fits, at most 15 words"}]}
-At most 3 rooms, best first."""
+Reply with JSON only, no other text. "answer" is one or two short sentences, "reason" at most 15 words, "roomId" an id from the list. At most 3 rooms, best first. An example of the format (B 3.02 is not a real room):
+{"answer": "B 3.02 is free and quiet right now, a good fit for four.", "rooms": [{"roomId": "b-3-02", "reason": "Free until 16:00, quiet, fits 4 people"}]}"""
+
+# The answer text of the example above. A model that copies it did not answer the question.
+EXAMPLE_ANSWER = "B 3.02 is free and quiet right now, a good fit for four."
 
 
 def user_message(context: dict, query: str) -> str:
     rooms = json.dumps(context["rooms"], ensure_ascii=False, separators=(",", ":"))
-    return (
-        f"Now: {context['now']}\n"
-        f"Rooms:\n{rooms}\n\n"
-        f"Question: {query}\n\n"
-        # Small models tend to copy the example text of the reply format.
-        'Write "answer" yourself as a reply to this question, do not copy the example.'
-    )
-
-
-def answer_schema(room_ids: list[str]) -> dict:
-    """JSON schema for Ollama structured output. roomId is limited to the ids we sent."""
-    return {
-        "type": "object",
-        "properties": {
-            "answer": {"type": "string"},
-            "rooms": {
-                "type": "array",
-                "maxItems": 3,
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "roomId": {"type": "string", "enum": room_ids} if room_ids else {"type": "string"},
-                        "reason": {"type": "string"},
-                    },
-                    "required": ["roomId", "reason"],
-                },
-            },
-        },
-        "required": ["answer", "rooms"],
-    }
+    return f"Now: {context['now']}\nRooms:\n{rooms}\n\nQuestion: {query}"

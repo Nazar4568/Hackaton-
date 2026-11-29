@@ -58,11 +58,12 @@ class Settings(BaseSettings):
     # Times on the device screen are shown in this zone.
     display_tz: str = "Europe/Vienna"
 
-    # Room finder assistant: a local model in Ollama.
+    # Room finder assistant: any OpenAI-compatible chat API (Groq by default, or Ollama at http://ollama:11434/v1).
     assistant_enabled: bool = True
-    ollama_url: str = "http://localhost:11434"
-    assistant_model: str = "qwen2.5:3b"
-    assistant_timeout_s: float = 30
+    llm_base_url: str = "https://api.groq.com/openai/v1"
+    llm_model: str = "openai/gpt-oss-120b"
+    llm_api_key: str = ""
+    assistant_timeout_s: float = 15
     # Relative noise in dB from the device, turned into a word for the assistant.
     noise_quiet_below: float = 40
     noise_loud_from: float = 55

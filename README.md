@@ -30,7 +30,7 @@ Team `$ ping india`, AAU AI Hackathon 2026, Infineon challenge.
 - All services start with `docker compose up --build`: Postgres, backend, web app, mock-devices. Broker is flespi from `.env`. Checked end to end: backend connects to MQTT, 6 mock rooms show up online with their values, a changed people count shows up in the web app at the next 5 s poll, a stopped or killed mock turns its rooms offline at once.
 - mock-devices: 6 rooms in one process, per the contract (status with last will, telemetry every 10 s, `run_check` with a stored photo, `display` to the log). Values change at run time over HTTP on port 8090.
 - Web app skeleton: React, Vite, TypeScript. One page with the room list from `GET /api/rooms/state`, polled every 5 s.
-- Room finder assistant: `POST /api/assistant`, local model `qwen2.5:3b` in Ollama (docker compose service `ollama`, CPU). Search field above the map, results in the side panel. About 6-20 s per question on CPU. Never suggests a room that does not exist, but the small model is unreliable with times and group sizes (see the UI slice notes).
+- Room finder assistant: `POST /api/assistant`, any OpenAI-compatible LLM from `.env` (Groq `openai/gpt-oss-120b` by default, local Ollama optional with the `local-llm` profile). Search field above the map, results in the side panel. Never suggests a room that does not exist.
 - Web app UI (in progress, branch `ui`): tokens, header with demo user switcher, floor maps from `shared/floorplan.json` with state colours, zoom and legend, room panel with booking.
 - Reliability score (minimal): start 100, on time +2 (at most 100), left early -5, overstay -5, no-show -15. Shown in `GET /api/users` and next to the user switcher. `released` and `item_left` say how many points were taken.
 - Demo reset: `POST /api/demo/reset` and a header button, only with `DEMO_MODE=true`. Clears bookings, checks, notifications and scores, keeps baselines.
@@ -79,7 +79,6 @@ docker compose up --build
 | Web app | http://localhost:5173 |
 | Backend API | http://localhost:8000/docs |
 | mock-devices control | http://localhost:8090/rooms |
-| Ollama (assistant model) | http://localhost:11434 |
 
 The backend image includes the room check models (CPU PyTorch, about 3 GB). The first start downloads the weights (about 400 MB) into the `vision-weights` volume. Without the models: `INSTALL_VISION=false` and `VISION_ENABLED=false` in `.env`. `DEMO_MODE=true` makes the booking timers short for a live demo.
 

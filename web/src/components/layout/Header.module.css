@@ -32,6 +32,26 @@
   gap: 6px;
 }
 
+.mobile {
+  grid-template-columns: 1fr auto;
+  padding: 0 8px;
+}
+
+.left {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.burger {
+  display: flex;
+  padding: 8px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
 .profile {
   padding: 8px 14px;
   border-radius: 20px;

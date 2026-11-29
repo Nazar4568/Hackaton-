@@ -1,3 +1,4 @@
+import { useIsMobile } from '../../hooks/useIsMobile';
 import { useStoredFlag } from '../../hooks/useStoredFlag';
 import { bookableLooks, OPEN_LEVELS } from '../../utils/roomStates';
 import Icon from '../common/Icon';
@@ -8,7 +9,9 @@ function Swatch({ fill, dashed = false }: { fill: string; dashed?: boolean }) {
 }
 
 export default function MapLegend() {
-  const [open, setOpen] = useStoredFlag('cra.legendOpen', true);
+  const mobile = useIsMobile();
+  // Open by default on big screens, folded on phones where it would cover the map.
+  const [open, setOpen] = useStoredFlag(mobile ? 'cra.legendOpen.mobile' : 'cra.legendOpen', !mobile);
 
   if (!open) {
     return (

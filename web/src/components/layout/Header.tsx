@@ -1,4 +1,5 @@
 import { routeHref, type Page } from '../../hooks/useRoute';
+import Icon from '../common/Icon';
 import BellButton from './BellButton';
 import NavTabs, { type NavItem } from './NavTabs';
 import UserMenu from './UserMenu';
@@ -10,9 +11,29 @@ type Props = {
   unread: number;
   bellOpen: boolean;
   onBell: () => void;
+  mobile: boolean;
+  onMenu: () => void;
 };
 
-export default function Header({ page, nav, unread, bellOpen, onBell }: Props) {
+export default function Header({ page, nav, unread, bellOpen, onBell, mobile, onMenu }: Props) {
+  if (mobile) {
+    return (
+      <header className={`${styles.header} ${styles.mobile}`}>
+        <div className={styles.left}>
+          <button type="button" className={styles.burger} aria-label="Menu" onClick={onMenu}>
+            <Icon name="menu" size={24} />
+          </button>
+          <a href={routeHref('map')} className={styles.logo} title="Campus Room Assistant" aria-label="Campus Room Assistant, go to map">
+            CRA
+          </a>
+        </div>
+        <div className={styles.right}>
+          <BellButton unread={unread} open={bellOpen} onClick={onBell} />
+          <UserMenu compact />
+        </div>
+      </header>
+    );
+  }
   return (
     <header className={styles.header}>
       <a href={routeHref('map')} className={styles.logo} title="Campus Room Assistant" aria-label="Campus Room Assistant, go to map">

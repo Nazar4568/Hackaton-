@@ -21,6 +21,16 @@
   padding: 16px 16px 0;
 }
 
+@media (max-width: 768px) {
+  .page {
+    grid-template-columns: 1fr;
+  }
+
+  .floorBar {
+    padding: 10px 10px 0;
+  }
+}
+
 .map {
   position: relative;
   flex: 1;

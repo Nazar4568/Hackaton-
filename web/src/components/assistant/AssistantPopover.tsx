@@ -44,7 +44,7 @@ export default function AssistantPopover({ initial, onSend, fullscreen = false, 
       />
       <AssistantExamples onPick={onSend} />
       <div className={styles.footer}>
-        <span className={styles.caption}>Runs on a local model</span>
+        <span className={styles.caption}>Suggestions by an AI model, check the room before you go.</span>
         <Button variant="primary" disabled={!text.trim()} onClick={() => onSend(text)}>
           Send
         </Button>

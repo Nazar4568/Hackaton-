@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useCurrentUser } from '../../hooks/useCurrentUser';
+import { useIsMobile } from '../../hooks/useIsMobile';
 import { useNotificationToasts } from '../../hooks/useNotificationToasts';
 import { useNotifications } from '../../hooks/useNotifications';
 import { useRoomsState } from '../../hooks/useRoomsState';
@@ -9,6 +10,7 @@ import NotificationsPanel from '../notifications/NotificationsPanel';
 import ToastHost from '../notifications/ToastHost';
 import ConnectionBanner from './ConnectionBanner';
 import Header from './Header';
+import MobileMenu from './MobileMenu';
 import type { NavItem } from './NavTabs';
 import styles from './AppShell.module.css';
 
@@ -30,6 +32,8 @@ export default function AppShell({ page, children }: { page: Page; children: Rea
   const { unread } = useNotifications();
   const { connectionLost } = useRoomsState();
   const [bellOpen, setBellOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const mobile = useIsMobile();
   const panelRef = useRef<HTMLDivElement>(null);
   const closeBell = useCallback(() => setBellOpen(false), []);
   useNotificationToasts();
@@ -52,7 +56,16 @@ export default function AppShell({ page, children }: { page: Page; children: Rea
 
   return (
     <div className={styles.shell}>
-      <Header page={page} nav={navFor(isStaff)} unread={unread} bellOpen={bellOpen} onBell={() => setBellOpen((v) => !v)} />
+      <Header
+        page={page}
+        nav={navFor(isStaff)}
+        unread={unread}
+        bellOpen={bellOpen}
+        onBell={() => setBellOpen((v) => !v)}
+        mobile={mobile}
+        onMenu={() => setMenuOpen(true)}
+      />
+      {menuOpen && <MobileMenu page={page} nav={navFor(isStaff)} onClose={() => setMenuOpen(false)} />}
       <ActiveBookingStrip />
       {connectionLost && <ConnectionBanner />}
       <main className={styles.main}>{children}</main>

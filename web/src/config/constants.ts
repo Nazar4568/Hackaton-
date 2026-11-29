@@ -15,6 +15,8 @@ export const SHORT_SLOT_HINT_MIN = NO_SHOW_MIN;
 /** Room check result shown in the active booking strip for this long. */
 export const CHECK_RESULT_SHOW_MS = 10_000;
 export const TOAST_MS = 5000;
+/** Phones: up to this width the app uses the mobile layout. */
+export const MOBILE_MAX_PX = 768;
 
 /** Relative noise in dB from the device, not calibrated. Only used to pick a word. */
 export const NOISE_QUIET_BELOW = 40;

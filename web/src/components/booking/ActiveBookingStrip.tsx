@@ -14,7 +14,7 @@ export default function ActiveBookingStrip() {
   if (strip.kind === 'none') return null;
 
   return (
-    <div className={`${styles.strip} ${styles[strip.kind]}`} role="status">
+    <div className={`${styles.strip} ${styles[strip.kind]}`} role="status" data-strip>
       {strip.kind === 'running' && (
         <>
           <span className={styles.text}>

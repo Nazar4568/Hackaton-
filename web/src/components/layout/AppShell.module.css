@@ -10,3 +10,10 @@
   flex: 1;
   min-height: 0;
 }
+
+/* On phones the booking strip is fixed at the bottom, keep content above it. */
+@media (max-width: 768px) {
+  .shell:has([data-strip]) .main {
+    padding-bottom: 56px;
+  }
+}

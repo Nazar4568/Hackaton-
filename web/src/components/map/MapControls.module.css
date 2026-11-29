@@ -25,3 +25,12 @@
 .controls button:hover {
   background: var(--surface-sunk);
 }
+
+/* On phones the Ask button takes the bottom right corner. */
+@media (max-width: 768px) {
+  .controls {
+    top: 12px;
+    right: 12px;
+    bottom: auto;
+  }
+}

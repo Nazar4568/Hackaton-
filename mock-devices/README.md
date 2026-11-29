@@ -1,6 +1,6 @@
 # mock-devices
 
-Python script that pretends to be several room devices. It follows [context/CONTRACT.md](../context/CONTRACT.md) exactly, so the backend cannot tell it from a real board.
+Python script that pretends to be several room devices. It follows [docs/CONTRACT.md](../docs/CONTRACT.md) exactly, so the backend cannot tell it from a real board.
 
 - One process, one MQTT connection per device. Client id is the `deviceId`.
 - On connect: retained `status` `online`. Last will: retained `status` `offline`. On a clean stop the script sends `offline` itself, because a clean disconnect does not fire the last will.

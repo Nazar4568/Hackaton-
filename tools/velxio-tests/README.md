@@ -1,4 +1,6 @@
-# Velxio feasibility tests
+# Velxio test sketches
+
+Arduino sketches we ran in the Velxio simulator to choose the board and test the network and the broker. Summary and conclusions: [docs/dev-notes/VELXIO_AND_BROKER_TESTS.md](../../docs/dev-notes/VELXIO_AND_BROKER_TESTS.md).
 
 ## ESP32-S3-EYE (chosen board, 28 Nov 2026)
 
@@ -15,7 +17,7 @@
 | Wi-Fi + MQTT to broker.hivemq.com | Works, CONNACK accepted |
 | Run time on the free plan | Ran 4+ minutes without being stopped (exact limit unknown) |
 | Emulated clock | About 0.83x real time |
-| ESP-DL (pedestrian_detect) | **Not available.** Velxio blocks a custom idf_component.yml and does not ship ESP-DL headers |
+| ESP-DL (pedestrian_detect) | Not available in Arduino mode (Velxio blocks a custom idf_component.yml). Later built with ESP-IDF, see [docs/FIRMWARE.md](../../docs/FIRMWARE.md) |
 | Build time | 3-5 min per build (queue + full build) |
 
 Notes
@@ -37,6 +39,10 @@ Notes
 - `eye_test.ino` - full ESP32-S3-EYE test (model, photo, camera, mic, Wi-Fi, MQTT)
 - `tflm_person_test.ino` - minimal TFLite Micro test
 - `net_test.ino` - Wi-Fi, MQTT and HTTP test
+- `flespi_test.ino` - flespi with the devices token: CONNACK, allowed and denied subscriptions, forbidden `cmd` publish, large `check_result`
+- `vga_photo_test.ino` - real 640x480 frame, JPEG sizes at several qualities, one `check_result` with the photo to flespi
+
+The broker sketches have `PASTE_DEVICES_TOKEN_HERE` as the token. Paste your own only in Velxio, never save or share the project with it.
 
 ## How to make model.h and img.h
 

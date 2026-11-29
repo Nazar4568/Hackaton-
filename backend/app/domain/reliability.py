@@ -29,9 +29,12 @@ def delta_for(outcome: str) -> int:
     }.get(outcome, 0)
 
 
-def set_outcome(db: Session, b: Booking, outcome: str) -> int:
-    """Set the booking outcome and change the booker's score once. Returns the points actually applied."""
+def set_outcome(db: Session, b: Booking, outcome: str, score: bool = True) -> int:
+    """Set the booking outcome and change the booker's score once. Returns the points actually applied.
+    score=False sets the outcome without touching the score."""
     b.outcome = outcome
+    if not score:
+        return 0
     if db.scalar(select(ReliabilityEvent.id).where(ReliabilityEvent.booking_id == b.id)) is not None:
         return 0
     s = get_settings()

@@ -122,7 +122,7 @@ Stored in their own table with `roomId`. The database refuses overlapping bookin
 | `scheduled` | Not started yet |
 | `active` | Between `start` and `end` |
 | `completed` | Ended normally or early |
-| `no_show` | Nobody came within 15 min of `start`, the room was released |
+| `no_show` | Nobody came within 15 min of `start`, or nobody came before the end. The room was released, no room check |
 | `cancelled` | Cancelled by the user before `start` |
 
 `outcome` is set when the booking ends: `on_time`, `left_early`, `overstay`, `no_show`. A short break (people back within 10 min) is not an outcome, such a booking ends as `on_time`. Ending a booking with `POST /api/bookings/:id/end` gives `on_time`. `left_early` means the room was left empty for more than 10 min without ending the booking.
@@ -172,7 +172,7 @@ Ids of bookings and notifications are integers. `requestId` of a room check stay
 | `type` | `audience` | When |
 |---|---|---|
 | `item_left` | `user` (the booker) | Room check found an item |
-| `released` | `user` | The booking was released as a no-show |
+| `released` | `user` | The booking was released as a no-show. If the booking was shorter than the 15 min no-show window (created in the middle of a slot) and ended before anyone came, the text is "Your booking ended before you arrived." and no points are taken |
 | `extend_offer` | `user` (the booker) | 5 min before the end, the next slot is free and people are in the room. Has `bookingId`, the web app shows an "Extend +30 min" button |
 | `projector_on` | `staff` | Projector still on after the booking |
 | `lights_on` | `staff` | Lights still on after the booking |

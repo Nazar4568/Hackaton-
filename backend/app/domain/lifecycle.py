@@ -99,20 +99,22 @@ def _room_step(db: Session, room: Room, live: RoomLive | None, t: datetime, to_c
             b.check_in_at = t
             log.info("booking %s checked in", b.id)
 
-        if t >= b.end:
+        if t >= b.end and b.check_in_at is None:
+            # Nobody came before the end. If the booking was shorter than the no-show window
+            # (created in the middle of a slot), the booker had no fair chance, so no points are taken.
+            window = b.end - max(b.start, b.created_at or b.start)
+            if window >= timedelta(seconds=s.no_show_after_s):
+                _no_show(db, room, b, b.end, "nobody came before it ended")
+            else:
+                _no_show(db, room, b, b.end, None)
+        elif t >= b.end:
             _end(db, b, b.end, outcome=None if present else "on_time")
             log.info("booking %s ended at its end time, %s", b.id, "people still inside" if present else "room empty")
         elif b.check_in_at is None:
             # Nobody came yet. Without a device we can not tell, so we wait.
             since = max(b.start, b.created_at or b.start)
             if online and t - since >= timedelta(seconds=s.no_show_after_s):
-                b.state, b.ended_at = "no_show", t
-                delta = set_outcome(db, b, "no_show")
-                _notify(db, b, "released",
-                        f"Your booking of {room.name} at {_hhmm(b.start)} was released, nobody came within "
-                        f"{s.no_show_after_s // 60} min." + (penalty_note(delta, "no_show") if delta < 0 else ""),
-                        data={"delta": delta} if delta < 0 else None)
-                log.info("booking %s released as no-show", b.id)
+                _no_show(db, room, b, t, f"nobody came within {s.no_show_after_s // 60} min")
         elif empty and live.empty_since is not None:
             away = t - max(live.empty_since, b.check_in_at)
             if away >= timedelta(seconds=s.away_after_s):
@@ -156,6 +158,23 @@ def _room_step(db: Session, room: Room, live: RoomLive | None, t: datetime, to_c
             b.check_status = "running"
             to_check.append((room.id, b.id))
         return
+
+
+def _no_show(db: Session, room: Room, b: Booking, at: datetime, reason: str | None) -> None:
+    """Release the booking and tell the booker. No room check, nobody was there.
+    With a reason the no-show points are taken. Without one the booking was too short to come, no points."""
+    b.state, b.ended_at = "no_show", at
+    if reason is None:
+        set_outcome(db, b, "no_show", score=False)
+        _notify(db, b, "released", "Your booking ended before you arrived.")
+        log.info("booking %s ended before anyone came, too short for a no-show penalty", b.id)
+        return
+    delta = set_outcome(db, b, "no_show")
+    _notify(db, b, "released",
+            f"Your booking of {room.name} at {_hhmm(b.start)} was released, {reason}."
+            + (penalty_note(delta, "no_show") if delta < 0 else ""),
+            data={"delta": delta} if delta < 0 else None)
+    log.info("booking %s released as no-show, %s", b.id, reason)
 
 
 def _end(db: Session, b: Booking, at: datetime, outcome: str | None) -> None:

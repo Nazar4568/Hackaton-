@@ -56,7 +56,7 @@ class Settings(BaseSettings):
     # The extension is offered this long before the end of an active booking.
     extend_offer_before_s: int = 300
     # Times on the device screen are shown in this zone.
-    display_tz: str = "Europe/Copenhagen"
+    display_tz: str = "Europe/Vienna"
 
     # Reliability score: start value, upper limit and the change per booking outcome.
     score_start: int = 100

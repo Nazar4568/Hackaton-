@@ -6,7 +6,7 @@ import { dayLabel, hhmm } from './time';
 const roomName = Object.fromEntries(rooms.rooms.map((r) => [r.id, r.name]));
 
 /** Between start and end and not finished. Same rule as the backend. */
-function isRunning(b: Booking, now: Date): boolean {
+export function isRunning(b: Booking, now: Date): boolean {
   return (b.state === 'active' || b.state === 'scheduled') && new Date(b.start) <= now && now < new Date(b.end);
 }
 

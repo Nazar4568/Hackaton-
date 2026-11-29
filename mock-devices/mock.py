@@ -22,6 +22,7 @@ HERE = Path(__file__).resolve().parent
 FW_VERSION = "mock-0.1.0"
 # CONTRACT.md 4.3: one check_result message should stay below about 64 KB.
 MAX_MESSAGE_BYTES = 64 * 1024
+ANSWERS = ("auto", "occupied", "error", "none")
 
 log = logging.getLogger("mock")
 
@@ -67,6 +68,8 @@ class Device:
         self.hum: float = float(cfg.get("hum", 0.02))
         self.brightness: int = int(cfg.get("brightness", 180))
         self.photo: str | None = cfg.get("photo")  # file name in photos/<roomId>/, None = first file
+        # Test hook for run_check: auto (follow the contract), occupied, error, none (no answer).
+        self.answer: str = "auto"
         self.settings = settings
         self.lock = threading.Lock()
         prefix = settings["prefix"]
@@ -132,10 +135,15 @@ class Device:
     def _run_check(self, request_id: str | None) -> None:
         with self.lock:
             people, hum, brightness, photo_name = self.people, self.hum, self.brightness, self.photo
-            noise = self._noise()
+            noise, answer = self._noise(), self.answer
+        if answer == "none":
+            log.info("%s run_check %s: no answer (test hook)", self.device_id, request_id)
+            return
         msg = {"v": 1, "deviceId": self.device_id, "type": "check_result", "requestId": request_id,
                "people": people, "noise": noise, "hum": round(hum, 3), "brightness": brightness}
-        if people > 0:
+        if answer in ("occupied", "error"):
+            msg["status"] = answer
+        elif people > 0:
             # Privacy rule from the contract: never take a photo while people are in the room.
             msg["status"] = "occupied"
         else:
@@ -172,9 +180,11 @@ class Device:
     # --- control --------------------------------------------------------
 
     def update(self, values: dict) -> None:
-        # Check the photo name first, so a bad request changes nothing.
+        # Check first, so a bad request changes nothing.
         if values.get("photo") and values["photo"] not in {p.name for p in self.photos()}:
             raise ValueError(f"no photo {values['photo']} in photos/{self.room_id}/")
+        if "answer" in values and values["answer"] not in ANSWERS:
+            raise ValueError(f"answer must be one of {', '.join(ANSWERS)}")
         with self.lock:
             if "people" in values:
                 self.people = max(0, int(values["people"]))
@@ -186,6 +196,8 @@ class Device:
                 self.brightness = min(255, max(0, int(values["brightness"])))
             if "photo" in values:
                 self.photo = values["photo"] or None
+            if "answer" in values:
+                self.answer = values["answer"]
         log.info("%s set %s", self.device_id, values)
         self.publish_telemetry()
 
@@ -193,7 +205,7 @@ class Device:
         with self.lock:
             return {"deviceId": self.device_id, "roomId": self.room_id, "people": self.people,
                     "noise": self.noise_base, "hum": self.hum, "brightness": self.brightness,
-                    "photo": self.photo, "photos": [p.name for p in self.photos()],
+                    "photo": self.photo, "photos": [p.name for p in self.photos()], "answer": self.answer,
                     "connected": self.client.is_connected()}
 
     def start(self) -> None:

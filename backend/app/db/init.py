@@ -23,11 +23,20 @@ END $$;
 """
 
 
+# Columns added after the first release. create_all does not add columns to existing tables.
+ADD_COLUMNS_SQL = [
+    "ALTER TABLE bookings ADD COLUMN IF NOT EXISTS check_status VARCHAR(20)",
+    "ALTER TABLE bookings ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ",
+]
+
+
 def init_db() -> None:
     with engine.begin() as conn:
         conn.execute(text("CREATE EXTENSION IF NOT EXISTS btree_gist"))
     Base.metadata.create_all(engine)
     with engine.begin() as conn:
+        for sql in ADD_COLUMNS_SQL:
+            conn.execute(text(sql))
         conn.execute(text(NO_OVERLAP_SQL))
     seed()
 

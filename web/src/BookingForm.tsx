@@ -15,7 +15,7 @@ import {
 const bookable = rooms.rooms.filter((r) => r.type === 'bookable');
 const durations = Array.from({ length: MAX_BOOKING_MIN / SLOT_MIN }, (_, i) => (i + 1) * SLOT_MIN);
 
-// `changes` is the list of my bookings, a new list reloads the taken slots.
+// A new `changes` value (a summary of my bookings) reloads the taken slots.
 type Props = { canBook: boolean; onBooked: () => void; changes: unknown };
 
 export default function BookingForm({ canBook, onBooked, changes }: Props) {

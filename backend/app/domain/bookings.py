@@ -97,7 +97,7 @@ def create(db: Session, user: User, room_id: str, start: datetime, end: datetime
 
     # A booking for the slot that is already running starts as active.
     b = Booking(room_id=room.id, user_id=user.id, start=start, end=end,
-                state="active" if start <= t else "scheduled")
+                state="active" if start <= t else "scheduled", created_at=t)
     db.add(b)
     _commit_or_slot_taken(db)
     return b
@@ -128,12 +128,12 @@ def cancel(db: Session, user: User, booking_id: int) -> Booking:
 
 
 def end(db: Session, user: User, booking_id: int) -> Booking:
-    """'I am leaving now'. The room check is started later by the lifecycle loop, after 60 s of an empty room."""
+    """'I am leaving now'. The lifecycle loop starts the room check once the room has been empty long enough."""
     b = _own(db, user, booking_id)
     t = now()
     if not is_running(b, t):
         raise ApiError(409, "not_active", "Only an active booking can be ended")
-    b.state, b.ended_at, b.outcome = "completed", t, "on_time"
+    b.state, b.ended_at, b.outcome, b.check_status = "completed", t, "on_time", "pending"
     db.commit()
     return b
 

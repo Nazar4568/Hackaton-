@@ -3,13 +3,14 @@ import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api import bookings, rooms, users
+from app.api import bookings, notifications, rooms, users
 from app.config import get_settings
 from app.db.init import init_db
-from app.domain import checks
+from app.domain import checks, lifecycle
 from app.domain.errors import ApiError
 from app.mqtt import client as mqtt_client
 
@@ -22,7 +23,9 @@ async def lifespan(app: FastAPI):
     checks.start_worker()
     if get_settings().mqtt_enabled:
         mqtt_client.start()
+    lifecycle.start()
     yield
+    lifecycle.stop()
     mqtt_client.stop()
     checks.stop_worker()
 
@@ -33,9 +36,19 @@ app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], all
 
 @app.exception_handler(HTTPException)
 def http_error(request, exc: HTTPException) -> JSONResponse:
-    """Error format from docs/API.md: {"error": {"code", "message"}}."""
+    """Error format from context/API.md: {"error": {"code", "message"}}."""
     detail = exc.detail if isinstance(exc.detail, dict) else {"code": "error", "message": str(exc.detail)}
     return JSONResponse(status_code=exc.status_code, content={"error": detail})
+
+
+@app.exception_handler(RequestValidationError)
+def bad_request(request, exc: RequestValidationError) -> JSONResponse:
+    """Missing or malformed fields in the body, path or query."""
+    parts = []
+    for e in exc.errors():
+        where = ".".join(str(x) for x in e.get("loc", []) if x != "body")
+        parts.append(f"{where}: {e.get('msg')}" if where else str(e.get("msg")))
+    return JSONResponse(status_code=400, content={"error": {"code": "bad_request", "message": "; ".join(parts)}})
 
 
 @app.exception_handler(ApiError)
@@ -46,3 +59,4 @@ def api_error(request, exc: ApiError) -> JSONResponse:
 app.include_router(users.router)
 app.include_router(rooms.router)
 app.include_router(bookings.router)
+app.include_router(notifications.router)

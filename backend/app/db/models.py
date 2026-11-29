@@ -82,6 +82,10 @@ class Booking(Base):
     ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # on_time | left_early | overstay | no_show
     outcome: Mapped[str | None] = mapped_column(String(20))
+    # Room check after the booking: null (not needed) | pending (waiting for an empty room)
+    # | running (run_check sent or photo in the vision queue) | done | error | skipped
+    check_status: Mapped[str | None] = mapped_column(String(20))
+    created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class RoomCheck(Base):

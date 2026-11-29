@@ -79,8 +79,9 @@ We build in slices. Each slice goes through API, domain and web app together.
 | Slice | Content | State |
 |---|---|---|
 | 1. Skeleton | docker compose with db, backend, web, mock-devices. Web app lists rooms with live state | Done |
-| 2. Bookings | All booking endpoints, `GET /api/rooms/:id/bookings`, `POST /api/bookings/:id/extend`. Web app: user switcher, booking form, my bookings with cancel, "I am leaving now" and "Extend +30 min" | In progress |
-| 3. Lifecycle loop | Background thread: scheduled to active, check-in, no-show release, left early, overstay, room check after 60 s empty with `run_check` resend, `extend_offer` 5 min before the end (notification plus `display`), notifications in the web app with the extend button | Next |
+| 2. Bookings | All booking endpoints, `GET /api/rooms/:id/bookings`, `POST /api/bookings/:id/extend`. Web app: user switcher, booking form, my bookings with cancel, "I am leaving now" and "Extend +30 min" | Done |
+| 3. Lifecycle loop | Background thread: scheduled to active, check-in, no-show release, left early, overstay, room check after 60 s empty with `run_check` resend, `extend_offer` 5 min before the end (notification plus `display`), notifications in the web app with the extend button, staff baseline button | Done |
+| 4. Reliability | Score from outcomes, history, appeals (API.md 7a) | Next |
 
 ## Dependencies to watch
 

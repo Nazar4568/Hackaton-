@@ -1,8 +1,17 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import rooms from '../../shared/rooms.json';
-import { api, errorText, setCurrentUser, type Booking, type RoomState } from './api';
+import {
+  api,
+  errorText,
+  setCurrentUser,
+  type Booking,
+  type Notification,
+  type RoomState,
+  type User,
+} from './api';
 import BookingForm from './BookingForm';
-import MyBookings from './MyBookings';
+import MyBookings, { isRunning } from './MyBookings';
+import Notifications from './Notifications';
 import UserSwitch, { initialUserId } from './UserSwitch';
 
 const POLL_MS = 5000;
@@ -12,47 +21,65 @@ setCurrentUser(startUser);
 
 export default function App() {
   const [userId, setUserId] = useState<string | null>(startUser);
+  const [users, setUsers] = useState<User[]>([]);
   const [states, setStates] = useState<Record<string, RoomState>>({});
   const [error, setError] = useState<string | null>(null);
   const [polledAt, setPolledAt] = useState<Date>(new Date());
   const [myBookings, setMyBookings] = useState<Booking[]>([]);
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [roomMessage, setRoomMessage] = useState<string | null>(null);
+  const userRef = useRef(userId);
+
+  const isStaff = users.find((u) => u.id === userId)?.role === 'staff';
+  // Changes only when one of my bookings changes, so the form does not reload taken slots on every poll.
+  const bookingsKey = myBookings.map((x) => `${x.id}:${x.state}:${x.end}`).join(',');
+
+  useEffect(() => {
+    api.users().then(setUsers, () => {});
+  }, []);
 
   const changeUser = (id: string | null) => {
     setCurrentUser(id);
+    userRef.current = id;
     setUserId(id);
+    setMyBookings([]);
+    setNotifications([]);
   };
 
-  // Room state is polled every 5 s (API.md section 1).
-  useEffect(() => {
-    let alive = true;
-    const poll = async () => {
-      try {
-        const list = await api.roomStates();
-        if (!alive) return;
-        setStates(Object.fromEntries(list.map((s) => [s.id, s])));
-        setError(null);
-      } catch (e) {
-        if (alive) setError(errorText(e));
-      }
-      if (alive) setPolledAt(new Date());
-    };
-    poll();
-    const timer = setInterval(poll, POLL_MS);
-    return () => {
-      alive = false;
-      clearInterval(timer);
-    };
+  // Room state, my bookings and notifications are polled every 5 s (API.md section 1).
+  const poll = useCallback(async () => {
+    const who = userRef.current;
+    try {
+      const [list, mine, notes] = await Promise.all([
+        api.roomStates(),
+        who ? api.myBookings() : Promise.resolve([]),
+        who ? api.notifications() : Promise.resolve([]),
+      ]);
+      if (userRef.current !== who) return; // the user was switched while loading
+      setStates(Object.fromEntries(list.map((s) => [s.id, s])));
+      setMyBookings(mine);
+      setNotifications(notes);
+      setError(null);
+    } catch (e) {
+      setError(errorText(e));
+    }
+    setPolledAt(new Date());
   }, []);
 
-  // My bookings are loaded on user change and after every booking action.
-  const loadBookings = useCallback(() => {
-    if (!userId) {
-      setMyBookings([]);
-      return;
+  useEffect(() => {
+    poll();
+    const timer = setInterval(poll, POLL_MS);
+    return () => clearInterval(timer);
+  }, [poll, userId]);
+
+  const setBaseline = async (roomId: string) => {
+    try {
+      const r = await api.setBaseline(roomId);
+      setRoomMessage(`Baseline for ${roomId} requested (${r.requestId}). The photo is taken now.`);
+    } catch (e) {
+      setRoomMessage(`Baseline for ${roomId}: ${errorText(e)}`);
     }
-    api.myBookings().then(setMyBookings, (e) => setError(errorText(e)));
-  }, [userId]);
-  useEffect(loadBookings, [loadBookings]);
+  };
 
   return (
     <main>
@@ -61,6 +88,14 @@ export default function App() {
         <UserSwitch userId={userId} onChange={changeUser} />
         <p>{error ? `Error: ${error}` : `Updated ${polledAt.toLocaleTimeString()}`}</p>
       </header>
+
+      {userId && (
+        <Notifications
+          items={notifications}
+          running={new Set(myBookings.filter((b) => isRunning(b, polledAt)).map((b) => b.id))}
+          onChanged={poll}
+        />
+      )}
 
       {rooms.floors.map((floor) => (
         <section key={floor.id}>
@@ -75,6 +110,7 @@ export default function App() {
                 <th>People / occupied</th>
                 <th>Noise</th>
                 <th>Updated</th>
+                {isStaff && <th></th>}
               </tr>
             </thead>
             <tbody>
@@ -99,6 +135,13 @@ export default function App() {
                       </td>
                       <td>{s?.noise ?? '-'}</td>
                       <td>{s?.updatedAt ? new Date(s.updatedAt).toLocaleTimeString() : '-'}</td>
+                      {isStaff && (
+                        <td>
+                          {r.type === 'bookable' && (
+                            <button onClick={() => setBaseline(r.id)}>Set clean baseline</button>
+                          )}
+                        </td>
+                      )}
                     </tr>
                   );
                 })}
@@ -106,9 +149,10 @@ export default function App() {
           </table>
         </section>
       ))}
+      {roomMessage && <p>{roomMessage}</p>}
 
-      <BookingForm key={userId ?? 'nobody'} canBook={userId !== null} onBooked={loadBookings} changes={myBookings} />
-      {userId && <MyBookings bookings={myBookings} now={polledAt} onChanged={loadBookings} />}
+      <BookingForm key={userId ?? 'nobody'} canBook={userId !== null} onBooked={poll} changes={bookingsKey} />
+      {userId && <MyBookings bookings={myBookings} now={polledAt} onChanged={poll} />}
     </main>
   );
 }

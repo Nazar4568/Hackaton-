@@ -1,0 +1,24 @@
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.heading {
+  font-size: 18px;
+}
+
+.line {
+  font-size: 16px;
+}
+
+.missing {
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: var(--state-booked);
+}
+
+.small {
+  color: var(--text-muted);
+  font-size: 13px;
+}

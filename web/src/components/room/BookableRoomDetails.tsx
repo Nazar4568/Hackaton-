@@ -11,6 +11,7 @@ import type { RoomInfo } from '../../utils/rooms';
 import { sameDay, startOfDay } from '../../utils/time';
 import BookingPicker from '../booking/BookingPicker';
 import Skeleton from '../common/Skeleton';
+import BaselineControl from '../staff/BaselineControl';
 import InfoRow from './InfoRow';
 import styles from './RoomPanel.module.css';
 
@@ -40,7 +41,9 @@ export default function BookableRoomDetails({ room, state }: Props) {
         <Skeleton height={28} width="70%" />
       )}
       <InfoRow label="Noise">{noise ?? '–'}</InfoRow>
-      {!isStaff && (
+      {isStaff ? (
+        <BaselineControl roomId={room.id} />
+      ) : (
         <BookingPicker
           roomId={room.id}
           day={day}

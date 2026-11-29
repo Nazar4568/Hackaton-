@@ -100,10 +100,11 @@ def _room_step(db: Session, room: Room, live: RoomLive | None, t: datetime, to_c
             log.info("booking %s checked in", b.id)
 
         if t >= b.end and b.check_in_at is None:
-            # Nobody came before the end. If the booking was shorter than the no-show window
-            # (created in the middle of a slot), the booker had no fair chance, so no points are taken.
+            # Nobody came before the end. No points are taken if the booking was shorter than the
+            # no-show window (created in the middle of a slot), or if the device is offline and
+            # we can not tell whether anyone came.
             window = b.end - max(b.start, b.created_at or b.start)
-            if window >= timedelta(seconds=s.no_show_after_s):
+            if online and window >= timedelta(seconds=s.no_show_after_s):
                 _no_show(db, room, b, b.end, "nobody came before it ended")
             else:
                 _no_show(db, room, b, b.end, None)

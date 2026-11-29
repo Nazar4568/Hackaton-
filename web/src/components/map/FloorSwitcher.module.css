@@ -1,0 +1,36 @@
+.switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+  border-radius: 24px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.caption {
+  padding: 0 8px 0 12px;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.floor {
+  width: 40px;
+  height: 36px;
+  border: none;
+  border-radius: 18px;
+  background: transparent;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.floor:hover {
+  background: var(--surface-sunk);
+}
+
+.active,
+.active:hover {
+  background: var(--accent);
+  color: var(--on-accent);
+}

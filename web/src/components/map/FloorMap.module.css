@@ -1,0 +1,139 @@
+.wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.viewport {
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.content {
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+}
+
+.building {
+  fill: var(--surface);
+  filter: drop-shadow(0 4px 12px rgba(59, 47, 42, 0.08));
+}
+
+/* Rooms. The thick stroke in the surface colour draws the walls between rooms. */
+.room {
+  cursor: pointer;
+  outline: none;
+}
+
+.fill {
+  stroke: var(--surface);
+  stroke-width: 6;
+  stroke-linejoin: round;
+  transition: filter 0.15s;
+}
+
+.room:hover .fill,
+.room:focus-visible .fill {
+  filter: brightness(0.93);
+}
+
+.room:focus-visible .fill {
+  stroke: var(--accent);
+  stroke-width: 4;
+}
+
+.selected .fill,
+.selected:focus-visible .fill {
+  stroke: var(--text);
+  stroke-width: 3;
+}
+
+.dashed .fill {
+  stroke: var(--text-muted);
+  stroke-width: 2.5;
+  stroke-dasharray: 10 7;
+}
+
+.selected.dashed .fill {
+  stroke: var(--text);
+  stroke-width: 3;
+}
+
+.pulse .fill {
+  animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.6;
+  }
+}
+
+.name {
+  fill: var(--text);
+  font-size: 22px;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.state {
+  fill: var(--text);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  pointer-events: none;
+}
+
+.icon {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.75;
+  pointer-events: none;
+}
+
+.livePill {
+  fill: var(--surface);
+  opacity: 0.9;
+}
+
+.liveDot {
+  fill: var(--danger);
+}
+
+.liveText {
+  fill: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+/* Service rooms */
+.service polygon {
+  fill: var(--service);
+  stroke: var(--surface);
+  stroke-width: 6;
+  stroke-linejoin: round;
+}
+
+.service text,
+.corridor text {
+  fill: var(--text-muted);
+  font-size: 15px;
+  pointer-events: none;
+}
+
+.corridor polygon {
+  fill: var(--surface-sunk);
+  stroke: var(--surface);
+  stroke-width: 6;
+}

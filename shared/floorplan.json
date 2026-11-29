@@ -1,0 +1,35 @@
+{
+  "_comment": "Floor plans for the web app map. Shapes with roomId are rooms from rooms.json (never rename the ids, the backend, mock-devices and the board use them). Shapes without roomId are service rooms: grey, not clickable. Points are in viewBox units. live marks a room served by a real board.",
+  "floors": {
+    "a-1": {
+      "viewBox": [0, 0, 1000, 600],
+      "shapes": [
+        { "roomId": "a-1-01", "polygon": [[20, 20], [420, 20], [420, 270], [220, 270], [220, 160], [20, 160]], "label": [300, 110] },
+        { "name": "Stairs", "polygon": [[20, 160], [220, 160], [220, 270], [20, 270]], "label": [120, 215] },
+        { "name": "Lab 1.08", "polygon": [[420, 20], [640, 20], [640, 270], [420, 270]], "label": [530, 145] },
+        { "roomId": "a-1-12", "polygon": [[640, 20], [860, 20], [860, 270], [640, 270]], "label": [750, 145] },
+        { "name": "WC", "polygon": [[860, 20], [980, 20], [980, 270], [860, 270]], "label": [920, 145] },
+        { "name": "Corridor", "kind": "corridor", "polygon": [[20, 270], [980, 270], [980, 330], [20, 330]], "label": [500, 300] },
+        { "name": "Lab 1.20", "polygon": [[20, 330], [280, 330], [280, 580], [20, 580]], "label": [150, 455] },
+        { "roomId": "a-1-05", "polygon": [[280, 330], [600, 330], [660, 580], [280, 580]], "label": [460, 455] },
+        { "name": "Storage", "polygon": [[600, 330], [720, 330], [720, 580], [660, 580]], "label": [680, 455] },
+        { "name": "Print room", "polygon": [[720, 330], [980, 330], [980, 580], [720, 580]], "label": [850, 455] }
+      ]
+    },
+    "a-2": {
+      "viewBox": [0, 0, 1000, 600],
+      "shapes": [
+        { "roomId": "a-2-01", "polygon": [[20, 20], [460, 20], [460, 170], [260, 170], [260, 270], [20, 270]], "label": [190, 115] },
+        { "name": "Kitchen", "polygon": [[260, 170], [460, 170], [460, 270], [260, 270]], "label": [360, 220] },
+        { "name": "Stairs", "polygon": [[460, 20], [580, 20], [580, 270], [460, 270]], "label": [520, 145] },
+        { "name": "WC", "polygon": [[580, 20], [680, 20], [680, 270], [580, 270]], "label": [630, 145] },
+        { "name": "Lab 2.10", "polygon": [[680, 20], [980, 20], [980, 270], [680, 270]], "label": [830, 145] },
+        { "name": "Corridor", "kind": "corridor", "polygon": [[20, 270], [980, 270], [980, 330], [20, 330]], "label": [500, 300] },
+        { "name": "Room 2.18", "polygon": [[20, 330], [280, 330], [280, 580], [20, 580]], "label": [150, 455] },
+        { "roomId": "a-2-14", "live": true, "polygon": [[280, 330], [560, 330], [560, 580], [280, 580]], "label": [420, 455] },
+        { "roomId": "a-2-15", "polygon": [[560, 330], [800, 330], [760, 580], [560, 580]], "label": [672, 455] },
+        { "name": "Storage", "polygon": [[800, 330], [980, 330], [980, 580], [760, 580]], "label": [880, 455] }
+      ]
+    }
+  }
+}

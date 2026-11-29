@@ -1,0 +1,25 @@
+.page {
+  display: grid;
+  grid-template-columns: 1fr var(--panel-w);
+  height: 100%;
+}
+
+.mapArea {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.floorBar {
+  display: flex;
+  justify-content: center;
+  padding: 16px 16px 0;
+}
+
+.map {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: 12px 16px 16px;
+}

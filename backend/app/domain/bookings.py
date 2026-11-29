@@ -26,6 +26,7 @@ def to_json(b: Booking) -> dict:
         "id": b.id, "roomId": b.room_id, "userId": b.user_id,
         "start": iso(b.start), "end": iso(b.end), "state": b.state,
         "checkInAt": iso(b.check_in_at), "endedAt": iso(b.ended_at), "outcome": b.outcome,
+        "checkStatus": b.check_status,
     }
 
 

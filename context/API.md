@@ -113,9 +113,12 @@ Stored in their own table with `roomId`. The database refuses overlapping bookin
 {
   "id": 42, "roomId": "a-2-14", "userId": "u-anna",
   "start": "2026-11-28T16:00:00Z", "end": "2026-11-28T17:00:00Z",
-  "state": "active", "checkInAt": "2026-11-28T16:04:00Z", "endedAt": null, "outcome": null
+  "state": "active", "checkInAt": "2026-11-28T16:04:00Z", "endedAt": null, "outcome": null,
+  "checkStatus": null
 }
 ```
+
+`checkStatus` is the room check after the booking: `null` (not needed yet, or never, for example after a no-show), `pending` (waiting for the room to be empty), `running` (photo requested or in the models), `done`, `skipped` (the next booking was already in the room), `error` (no photo after 3 tries, or the check failed). `error` and `skipped` do not change the reliability score.
 
 | `state` | Meaning |
 |---|---|

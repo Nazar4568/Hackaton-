@@ -1,10 +1,32 @@
 .panel {
+  position: relative;
+  z-index: 2;
   overflow-y: auto;
-  padding: 24px;
   background: var(--surface);
   box-shadow: var(--shadow);
 }
 
-.title {
-  font-size: 24px;
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 24px;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.status {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.note {
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--open-quiet);
+  font-weight: 500;
 }

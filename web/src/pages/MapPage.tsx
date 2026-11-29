@@ -1,38 +1,37 @@
-import { useState } from 'react';
 import FloorMap from '../components/map/FloorMap';
 import FloorSwitcher from '../components/map/FloorSwitcher';
 import MapLegend from '../components/map/MapLegend';
 import RoomPanel from '../components/room/RoomPanel';
+import { MapProvider } from '../context/MapContext';
+import { useMapState } from '../hooks/useMapState';
 import { useRoomsState } from '../hooks/useRoomsState';
-import { useRoute } from '../hooks/useRoute';
-import { FLOORS, roomInfo } from '../utils/rooms';
+import { FLOORS } from '../utils/rooms';
 import styles from './MapPage.module.css';
 
-export default function MapPage() {
-  const { roomId, navigate } = useRoute();
+function MapView() {
   const { rooms } = useRoomsState();
-  const selected = roomId ? roomInfo(roomId) : undefined;
-  const [floorChoice, setFloorChoice] = useState(FLOORS[0]?.id ?? '');
-  // The floor of the selected room wins, so a link to a room opens its floor.
-  const floorId = selected?.floorId ?? floorChoice;
-
-  const changeFloor = (id: string) => {
-    setFloorChoice(id);
-    if (selected && selected.floorId !== id) navigate('map');
-  };
+  const { floorId, setFloor, selected, selectRoom, clearSelection } = useMapState();
 
   return (
     <div className={`${styles.page} ${selected ? styles.withRoom : ''}`}>
       <section className={styles.mapArea} aria-label="Campus map">
         <div className={styles.floorBar}>
-          <FloorSwitcher floors={FLOORS} active={floorId} onChange={changeFloor} />
+          <FloorSwitcher floors={FLOORS} active={floorId} onChange={setFloor} />
         </div>
         <div className={styles.map}>
-          <FloorMap floorId={floorId} rooms={rooms} selectedRoomId={selected?.id ?? null} onSelect={(id) => navigate('map', id)} />
+          <FloorMap floorId={floorId} rooms={rooms} selectedRoomId={selected?.id ?? null} onSelect={(id) => selectRoom(id)} />
           <MapLegend />
         </div>
       </section>
-      <RoomPanel room={selected ?? null} onClose={() => navigate('map')} />
+      <RoomPanel room={selected} onClose={clearSelection} />
     </div>
+  );
+}
+
+export default function MapPage() {
+  return (
+    <MapProvider>
+      <MapView />
+    </MapProvider>
   );
 }

@@ -1,0 +1,54 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  max-height: 232px;
+  overflow-y: auto;
+  padding: 2px;
+}
+
+.slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 4px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: var(--state-free);
+  color: var(--text);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.slot:not(:disabled):hover {
+  filter: brightness(0.95);
+}
+
+.taken {
+  background: var(--state-offline);
+  color: var(--text-muted);
+  text-decoration: line-through;
+  cursor: not-allowed;
+}
+
+.picked {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.first {
+  box-shadow: inset 0 0 0 2px var(--text);
+}
+
+.now {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.none {
+  color: var(--text-muted);
+}

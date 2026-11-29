@@ -1,0 +1,27 @@
+.days {
+  display: flex;
+  gap: 8px;
+}
+
+.chip {
+  min-height: 38px;
+  padding: 6px 14px;
+  border: none;
+  border-radius: 19px;
+  background: var(--surface-sunk);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.date {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 10px;
+}
+
+.on {
+  background: var(--accent);
+  color: var(--on-accent);
+}

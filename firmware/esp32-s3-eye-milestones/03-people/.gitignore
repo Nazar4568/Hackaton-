@@ -1,0 +1,10 @@
+build/
+build-*/
+.deps/
+managed_components/
+sdkconfig
+sdkconfig.old
+dependencies.lock
+main/secrets.h
+*.bin
+!/firmware-03-people.bin

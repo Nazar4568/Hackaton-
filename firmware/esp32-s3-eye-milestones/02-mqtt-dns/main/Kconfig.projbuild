@@ -1,0 +1,22 @@
+menu "ESP32-S3-EYE detection"
+
+config EYE_SCORE_PERCENT
+    int "Detection confidence threshold (percent)"
+    range 1 99
+    default 40
+
+endmenu
+
+menu "ESP32-S3-EYE audio test"
+
+config AUDIO_TEST_HUM_LOW_HZ
+    int "Hum band lower frequency (Hz)"
+    range 1 7999
+    default 45
+
+config AUDIO_TEST_HUM_HIGH_HZ
+    int "Hum band upper frequency (Hz)"
+    range 1 8000
+    default 75
+
+endmenu

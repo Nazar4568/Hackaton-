@@ -1,0 +1,229 @@
+--- a/cmake/compile_finalize.cmake
++++ b/cmake/compile_finalize.cmake
+@@ -48,6 +48,15 @@
+     set(_module_reg "${espdl_bin}/dl_module_register.inc")
+     set(_script "${espdl_dir}/cmake/compile_finalize.py")
+ 
++    if(VELXIO_SCALAR)
++        if(NOT target STREQUAL "esp32s3")
++            message(FATAL_ERROR "VELXIO_SCALAR requires the ESP32-S3 model layout")
++        endif()
++        # Select ESP-DL's portable kernel set. IDF_TARGET and the board stay ESP32-S3.
++        set(target esp32s2)
++        target_compile_definitions("${espdl_lib}" PUBLIC VELXIO_SCALAR=1)
++    endif()
++
+     set(_cmd "${python}" "${_script}"
+         --ops "${_ops_yml}"
+         --kernels "${_kernels_yml}"
+--- a/dl/dl_define_private.hpp
++++ b/dl/dl_define_private.hpp
+@@ -34,7 +34,7 @@
+ #define CONFIG_XTENSA_MAC16_BOOST 0
+ #endif
+ 
+-#if CONFIG_IDF_TARGET_ESP32S3
++#if CONFIG_IDF_TARGET_ESP32S3 && !defined(VELXIO_SCALAR)
+ #define CONFIG_PIE_V1_BOOST 1
+ #else
+ #define CONFIG_PIE_V1_BOOST 0
+--- a/dl/model/include/dl_model_base.hpp
++++ b/dl/model/include/dl_model_base.hpp
+@@ -272,6 +272,7 @@
+      * @param mode  Runtime mode.
+      */
+     virtual void run(runtime_mode_t mode = RUNTIME_MODE_SINGLE_CORE);
++    esp_err_t run_checked(runtime_mode_t mode = RUNTIME_MODE_SINGLE_CORE);
+ 
+     /**
+      * @brief Run the model module by module.
+--- a/dl/model/src/dl_model_base.cpp
++++ b/dl/model/src/dl_model_base.cpp
+@@ -6,6 +6,7 @@
+ #include "dl_model_base.hpp"
+ #include "dl_module_creator.hpp"
+ #include "fbs_model.hpp"
++#include "esp_cpu.h"
+ 
+ static const char *TAG = "dl::Model";
+ 
+@@ -260,15 +261,21 @@
+ 
+ void Model::run(runtime_mode_t mode)
+ {
+-    // execute each module.
++    run_checked(mode);
++}
++
++esp_err_t Model::run_checked(runtime_mode_t mode)
++{
++    if (m_execution_plan.empty()) return ESP_ERR_INVALID_STATE;
+     for (int i = 0; i < m_execution_plan.size(); i++) {
+         dl::module::Module *module = m_execution_plan[i];
+         if (module) {
+             module->forward(m_model_context, mode);
+         } else {
+-            break;
+-        }
+-    }
++            return ESP_ERR_INVALID_STATE;
++        }
++    }
++    return ESP_OK;
+ }
+ 
+ void Model::run(int stage_num, int stage_index, runtime_mode_t mode)
+--- a/dl/module/include/dl_module_conv.hpp
++++ b/dl/module/include/dl_module_conv.hpp
+@@ -6,6 +6,11 @@
+ #include "dl_base_depthwise_conv2d.hpp"
+ #include "dl_module_base.hpp"
+ #include <string>
++#if defined(VELXIO_SCALAR)
++#include <cstdlib>
++#include <cstring>
++#include <memory>
++#endif
+ #include <typeinfo>
+ #include "freertos/FreeRTOS.h"
+ #include "freertos/task.h"
+@@ -26,6 +31,39 @@
+     std::vector<int> m_pads;      /*!< pads size needed in [top, bottom, left, right] of this operation */
+     bool is_bias_reseted;
+     dl_kernel_erased_t m_fn[3] = {};
++
++#if defined(VELXIO_SCALAR)
++    // The official S3 model is unchanged in flash. Decode its channel blocks
++    // to the weight order used by the portable kernels.
++    static void unpack_s8(const base::ConvArgsType &args, bool depthwise, int8_t *dst)
++    {
++        constexpr int lanes = 16;
++        const auto *src = static_cast<const int8_t *>(args.filter_element);
++        const int taps = args.filter_height * args.filter_width;
++        if (depthwise) {
++            const int channels = args.input_channel;
++            for (int group = 0; group < channels; group += lanes) {
++                for (int tap = 0; tap < taps; ++tap) {
++                    std::memcpy(dst + tap * channels + group, src + group * taps + tap * lanes, lanes);
++                }
++            }
++        } else {
++            const int weights_per_output = taps * args.input_channel;
++            const int full = args.output_channel / lanes * lanes;
++            for (int channel = 0; channel < full; channel += lanes) {
++                for (int lane = 0; lane < lanes; ++lane) {
++                    for (int k = 0; k < weights_per_output; ++k) {
++                        dst[(channel + lane) * weights_per_output + k] =
++                            src[channel * weights_per_output + k * lanes + lane];
++                    }
++                }
++            }
++            const int scalar_offset = full * weights_per_output;
++            std::memcpy(dst + scalar_offset, src + scalar_offset,
++                        (args.output_channel - full) * weights_per_output);
++        }
++    }
++#endif
+ 
+     void reset_bias(ModelContext *context)
+     {
+@@ -139,9 +177,32 @@
+                                 mode,
+                                 quant_type); // do not support RReLU and Leaky RelU
+         int task_size = m_args.size();
++#if defined(VELXIO_SCALAR)
++        if (task_size != 1 || quant_type != QUANT_TYPE_SYMM_8BIT || filter->exponent.is_per_channel() ||
++            (m_group != 1 && (input->shape.back() != m_group || output->shape.back() != m_group ||
++                              m_group % 16 != 0))) {
++            ESP_LOGE("Conv", "Unsupported scalar convolution layout");
++            std::abort();
++        }
++        auto &args = m_args.get_args(0);
++        std::unique_ptr<int8_t, decltype(&heap_caps_free)> weights(
++            static_cast<int8_t *>(heap_caps_malloc(filter->get_bytes(), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT)),
++            &heap_caps_free);
++        if (!weights) {
++            ESP_LOGE("Conv", "Scalar weight allocation failed (%d bytes)", filter->get_bytes());
++            std::abort();
++        }
++        unpack_s8(args, m_group != 1, weights.get());
++        args.filter_element = weights.get();
++        args.filter_element_unaligned = weights.get();
++#endif
+         if (task_size < 1 ||
+             !base::dl_conv_ensure_kernels(m_fn, m_args.get_args(0), m_group != 1, quant_type, "Conv")) {
++#if defined(VELXIO_SCALAR)
++            std::abort();
++#else
+             return;
++#endif
+         }
+         if (task_size == 1) { // single task
+             forward_args((void *)&m_args.get_args(0));
+--- a/dl/tensor/src/dl_tensor_base.cpp
++++ b/dl/tensor/src/dl_tensor_base.cpp
+@@ -473,7 +473,7 @@
+         assert(this->dtype == DATA_TYPE_INT64);
+     }
+ 
+-#if CONFIG_IDF_TARGET_ESP32S3
++#if CONFIG_PIE_V1_BOOST
+     // Reset bias layout for esp32s3
+     if (op_quant_type == QUANT_TYPE_SYMM_8BIT) {
+         // 0x000AAAAA000BBBBB ==> 0xAAAAABBBBB
+--- a/vision/detect/dl_detect_pico_postprocessor.cpp
++++ b/vision/detect/dl_detect_pico_postprocessor.cpp
+@@ -25,6 +25,9 @@
+     T score_thr_quant = quantize<T>(m_score_thr * m_score_thr, 1.f / score_exp);
+     float inv_resize_scale_x = m_image_preprocessor->get_resize_scale_x(true);
+     float inv_resize_scale_y = m_image_preprocessor->get_resize_scale_y(true);
++    // Undo padding in model pixels before applying the inverse resize scale.
++    int pad_x = m_image_preprocessor->get_border_left();
++    int pad_y = m_image_preprocessor->get_border_top();
+ 
+     for (size_t y = 0; y < H; y++) // height
+     {
+@@ -33,8 +36,8 @@
+             for (size_t c = 0; c < C; c++) // category number
+             {
+                 if (*score_ptr > score_thr_quant) {
+-                    int center_y = y * stride_y + offset_y;
+-                    int center_x = x * stride_x + offset_x;
++                    int center_y = int(y) * stride_y + offset_y - pad_y;
++                    int center_x = int(x) * stride_x + offset_x - pad_x;
+ 
+                     float box_data[32];
+                     for (int i = 0; i < 32; i++) {
+--- a/vision/image/dl_image_preprocessor.cpp
++++ b/vision/image/dl_image_preprocessor.cpp
+@@ -108,6 +108,11 @@
+ }
+ void ImagePreprocessor::preprocess(const img_t &img, const std::vector<int> &crop_area)
+ {
++    ESP_ERROR_CHECK(preprocess_checked(img, crop_area));
++}
++
++esp_err_t ImagePreprocessor::preprocess_checked(const img_t &img, const std::vector<int> &crop_area)
++{
+     if (m_letter_box) {
+         auto &last_src_img = m_image_transformer.get_src_img();
+         if (img.height != last_src_img.height || img.width != last_src_img.width ||
+@@ -131,7 +136,7 @@
+             m_image_transformer.set_dst_img_border({border_top, border_bottom, border_left, border_right});
+         }
+     }
+-    ESP_ERROR_CHECK(m_image_transformer.set_src_img(img).set_src_img_crop_area(crop_area).transform());
++    return m_image_transformer.set_src_img(img).set_src_img_crop_area(crop_area).transform();
+ }
+ 
+ void ImagePreprocessor::preprocess(const img_t &img, const dl::math::Matrix<float> &M, bool inv)
+--- a/vision/image/dl_image_preprocessor.hpp
++++ b/vision/image/dl_image_preprocessor.hpp
+@@ -44,6 +44,7 @@
+     TensorBase *get_model_input();
+     const img_t &get_src_img();
+     void preprocess(const img_t &img, const std::vector<int> &crop_area = {});
++    esp_err_t preprocess_checked(const img_t &img, const std::vector<int> &crop_area = {});
+     void preprocess(const img_t &img, const dl::math::Matrix<float> &M, bool inv = false);
+ 
+ private:

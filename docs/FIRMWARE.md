@@ -6,7 +6,7 @@ ESP-IDF 5.5.4 firmware for the ESP32-S3-EYE. Sources in [firmware/](../firmware/
 
 - Built **inside Velxio in ESP-IDF mode**. Firmware loaded with File → Upload firmware runs, but never reaches the network (DHCP and ARP work, the TCP SYN to the broker gets no answer).
 - People detection is built with portable scalar kernels (`VELXIO_SCALAR=ON`), because the emulator crashes on the optimised S3 SIMD kernels. A real board uses the native kernels.
-- `firmware/release/firmware.bin` is an old build without network code.
+- The [six firmware milestones](../firmware/esp32-s3-eye-milestones/README.md) include Windows build instructions and merged images with empty credentials.
 
 ## Secrets
 

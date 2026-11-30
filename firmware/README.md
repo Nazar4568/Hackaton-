@@ -6,4 +6,4 @@ The token goes into `main/secrets.h` (copy from `main/secrets.h.example`). `secr
 
 ## Current build
 
-`release/firmware.bin` is the current merged image (SHA-256 in `release/SHA256SUMS.txt`). It captures 640x480 every 15 s, counts people with ESP-DL, measures noise and hum, and prints a `[RESULT]` line. It has no network code and no token. Upload it in Velxio with File → Upload firmware. Full description in [docs/FIRMWARE.md](../docs/FIRMWARE.md).
+See the [six firmware milestones](esp32-s3-eye-milestones/README.md) for the standalone projects and merged images with empty credentials. To check camera capture, LCD preview and people detection without a broker, upload the milestone 02 BIN into an ESP32-S3-EYE project in Velxio and read the `[RESULT]` lines in Serial. See the [build results](esp32-s3-eye-milestones/BUILD-RESULTS.md) for checksums and verification status.

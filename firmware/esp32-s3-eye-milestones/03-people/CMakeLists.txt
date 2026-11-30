@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.16)
+set(COMPONENTS main)
+set(IDF_TARGET esp32s3 CACHE STRING "Target chip")
+option(VELXIO_SCALAR "Use portable ESP-DL kernels for the Velxio simulator" ON)
+include(cmake/dependencies.cmake)
+include($ENV{IDF_PATH}/tools/cmake/project.cmake)
+set(PROJECT_VER "0.2.0-stage2")
+project(eye_mqtt_stage2)

@@ -101,7 +101,7 @@ docker compose up --build
 
 ## Device (firmware)
 
-The firmware is in [firmware/](firmware/). It contains no keys. Everyone puts their own `devices` token into a local secrets header (see [docs/FIRMWARE.md](docs/FIRMWARE.md#secrets), it is in `.gitignore`). It is built in Velxio in ESP-IDF mode. Details in [firmware/README.md](firmware/README.md) and [docs/FIRMWARE.md](docs/FIRMWARE.md).
+The [six firmware milestones](firmware/esp32-s3-eye-milestones/README.md) provide standalone ESP-IDF projects and merged images with empty credentials. To run with MQTT authentication, put your `devices` token into a local secrets header as described in [docs/FIRMWARE.md](docs/FIRMWARE.md#secrets). See [firmware/README.md](firmware/README.md) for where to start.
 
 A firmware image built with a real token is a secret too. Do not commit or share it.
 
